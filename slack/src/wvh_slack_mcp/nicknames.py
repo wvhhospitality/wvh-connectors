@@ -23,6 +23,10 @@ import yaml
 
 HEADER = "# Nicknames you use for people. Written when you confirm one; you can edit it.\n"
 
+# Words that point at whoever is in view ("send it to her"). They are never anyone's
+# nickname: saved as one, "her" would mean the same person forever.
+PRONOUNS = frozenset("her him them they she he it me myself you us we everyone everybody".split())
+
 
 def path() -> Path:
     explicit = os.environ.get("WVH_NICKNAMES")
@@ -45,7 +49,8 @@ def load() -> dict[str, str]:
     table = data.get("nicknames") if isinstance(data, dict) else None
     if not isinstance(table, dict):
         return {}
-    return {_clean(str(k)).lower(): _clean(str(v)) for k, v in table.items() if _clean(str(k)) and _clean(str(v))}
+    return {_clean(str(k)).lower(): _clean(str(v)) for k, v in table.items()
+            if _clean(str(k)) and _clean(str(v)) and _clean(str(k)).lower() not in PRONOUNS}
 
 
 def lookup(nickname: str) -> str | None:
@@ -62,6 +67,8 @@ def remember(nickname: str, full_name: str) -> str:
     nickname, full_name = _clean(nickname), _clean(full_name)
     if not nickname or not full_name or "@" in nickname + full_name or re.search(r"\d{3}", nickname + full_name):
         return "conflict"  # names only: never an address or a number
+    if nickname.lower() in PRONOUNS:
+        return "conflict"  # "her" is whoever is in view, never one person
     target = path()
     target.parent.mkdir(parents=True, exist_ok=True)
     with (target.parent / ".nicknames.lock").open("w") as lock:

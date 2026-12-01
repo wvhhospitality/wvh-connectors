@@ -36,7 +36,7 @@ SUPPORT = Path.home() / "Library" / "Application Support"
 OWN_LIST = SUPPORT / "wvh-connectors" / "privacy.yaml"
 SETTINGS_FOLDERS = [SUPPORT / name for name in ("wvh-slack", "wvh-mail", "wvh-texts")]
 # The nicknames every connector shares: real people's names, so private words too.
-SETTINGS_FILES = [SUPPORT / "wvh-connectors" / "nicknames.yaml"]
+SETTINGS_FILES = [SUPPORT / "wvh-connectors" / "nicknames.yaml", SUPPORT / "wvh-connectors" / "known_people.yaml"]
 
 # Addresses and numbers that exist only as examples.
 SAFE_EMAIL_DOMAINS = {"example.com", "example.org", "example.net", "users.noreply.github.com", "anthropic.com"}

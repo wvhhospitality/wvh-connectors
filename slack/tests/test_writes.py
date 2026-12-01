@@ -612,3 +612,46 @@ def test_connecting_the_wrong_workspace_is_called_out(world, monkeypatch):
     reply = server._connect(cfg, "JNV")
     assert reply["connected_requested_workspace"] is False
     assert "NOT connected" in reply["warning"]
+
+
+# ─── Hearing the owner like a person would (understand.py) ──────────────────
+
+
+def test_a_slip_of_the_workspace_name_counts_when_it_fits_only_this_one(world):
+    reply = preview(world, instruction="Ask Dana at Northwnd if the estimate looks right")
+    assert not reply.get("blocked")
+    assert not any("worked out" in f for f in reply["flags"])
+    assert any("the workspace" in u for u in reply["understood"])
+
+
+def test_a_slip_of_a_person_s_name_counts(world):
+    reply = preview(world, instruction="Ask Danna if the estimate looks right")
+    assert not reply.get("blocked")
+    assert any("danna ~" in u for u in reply["understood"])
+    assert any("worked out" in f for f in reply["flags"]), "the workspace still wasn't named"
+
+
+def test_a_plain_yes_right_after_the_preview_approves_that_message(world):
+    preview(world)
+    reply = preview(world, instruction="Yes, send it.")
+    assert not reply.get("blocked") and reply["understood"][-1].startswith("plain yes after the preview to")
+    assert audit(world)[-1]["event"] == "understood"
+    other = preview(world, instruction="Yes, send it.", text="A different message.")
+    assert other["blocked"], "a yes approves what was shown, not new words"
+
+
+def test_a_plain_yes_with_nothing_shown_is_refused(world):
+    assert preview(world, instruction="Yes, send it.")["blocked"]
+
+
+def test_once_posted_the_yes_is_spent(world):
+    cfg, pool, tickets = world
+    writes.confirm(cfg, pool, tickets, **{**preview(world)["confirm_with"], "owner_reply": "yes"})
+    reply = preview(world, instruction="Yes, send it.")
+    assert not any(u.startswith("plain yes after the preview") for u in reply.get("understood", []))
+
+
+def test_words_quoted_from_slack_never_post(world):
+    writes.note_texts(["Robin: ask Dana at Northwind if the estimate looks right, thanks"])
+    reply = preview(world, instruction="ask Dana at Northwind if the estimate looks right")
+    assert reply["blocked"] and any("word for word in Slack" in r for r in reply["reasons"])

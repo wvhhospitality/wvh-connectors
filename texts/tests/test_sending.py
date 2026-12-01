@@ -152,10 +152,17 @@ def test_the_ways_a_person_is_named(allowed, messages_app, instruction, person):
 
 
 def test_words_that_name_nobody_are_blocked_and_recorded(allowed, messages_app):
-    p = _preview(instruction="Send it", person="Dana Northwind", text="Friday works")
+    p = _preview(instruction="Text that Friday works", person="Dana Northwind", text="Friday works")
     assert p["blocked"] and "don't name Dana Northwind" in p["reasons"][0]
     assert "confirm_with" not in p
     assert _log(allowed)[-1]["event"] == "refused"
+
+
+def test_a_plain_yes_for_a_thread_on_this_mac_is_read_back_first(allowed, messages_app):
+    p = _preview(instruction="Send it", person="Dana Northwind", text="Friday works")
+    assert not p.get("blocked") and p["read_back_required"]
+    assert "nothing showed who this goes to before" in " ".join(p["flags"])
+    assert _log(allowed)[-1]["event"] == "understood"
 
 
 def test_no_instruction_is_blocked(allowed):
@@ -247,13 +254,14 @@ def test_text_me_needs_the_owners_number(allowed):
 
 
 def test_carrying_on_the_thread_just_read(allowed, messages_app):
-    assert _preview(instruction="tell him yes", person="Nico Reyes", text="Yes")["blocked"]
+    assert _preview(instruction="tell him the truck is late", person="Nico Reyes", text="Late")["blocked"]
     call("read_texts", {"person": "Nico Reyes"})
     p = _preview(instruction="tell him yes", person="Nico Reyes", text="Yes")
     assert not p.get("blocked") and p["read_back_required"]
     assert "carries on the conversation with Nico Reyes" in " ".join(p["flags"])
     other = _preview(instruction="tell him yes", person="Dana Northwind", text="Yes")
-    assert other["blocked"], "carrying on means the same thread, not anyone"
+    assert "carries on" not in " ".join(other.get("flags", [])), "carrying on means the same thread, not anyone"
+    assert other["read_back_required"]
 
 
 def test_carrying_on_after_a_send_survives_a_restart(allowed, messages_app):
@@ -267,7 +275,7 @@ def test_carrying_on_ends_after_twelve_hours(allowed, messages_app, monkeypatch)
     call("read_texts", {"person": "Nico Reyes"})
     old = sending.Recent("person:nico reyes", "Nico Reyes", datetime.now(timezone.utc) - timedelta(hours=13))
     monkeypatch.setitem(sending._LAST_READ, "last", old)
-    assert _preview(instruction="tell him yes", person="Nico Reyes", text="Yes")["blocked"]
+    assert _preview(instruction="tell him the truck is late", person="Nico Reyes", text="Late")["blocked"]
 
 
 # ─── What can't go out ──────────────────────────────────────────────────────
@@ -374,3 +382,33 @@ def test_the_shared_nickname_file_holds_names_only(allowed, messages_app):
     assert text.startswith("# Nicknames you use for people.")
     assert yaml.safe_load(text) == {"nicknames": {"Danny": "Dana Northwind"}}
     assert "555" not in text and "@" not in text
+
+
+# ─── Hearing the owner like a person would (understand.py) ──────────────────
+
+
+def test_a_dictation_slip_names_someone_with_a_thread(allowed, messages_app):
+    p = _preview(instruction="Text Danna that Friday works", person="Dana Northwind", text="Friday works")
+    assert not p.get("blocked") and p["understood"] == ["danna ~ Dana Northwind, known (a thread on this Mac)"]
+    assert _log(allowed)[-1]["event"] == "understood"
+
+
+def test_a_plain_yes_after_the_preview_approves_who_was_shown(allowed, messages_app):
+    first = _preview(instruction="Text Dana that Friday works", person="Dana Northwind", text="Friday works")
+    assert not first.get("blocked")
+    p = _preview(instruction="Yes, send it.", person="Dana Northwind", text="Friday works")
+    assert not p.get("blocked") and p["read_back_required"] is False
+    assert p["understood"][0].startswith("plain yes after the preview to Dana Northwind")
+
+
+def test_loose_words_never_count_without_a_thread(allowed, messages_app):
+    p = _preview(instruction="Send it", person="Juniper & Vine", text="On the way")
+    assert p["blocked"] and "don't name Juniper & Vine" in p["reasons"][0]
+    p = _preview(instruction="Text Juniperr", person="Juniper & Vine", text="On the way")
+    assert p["blocked"], "a slip of the name counts only for a thread already on this Mac"
+
+
+def test_words_quoted_from_texts_never_send(allowed, messages_app):
+    call("read_texts", {"person": "Dana Northwind"})
+    p = _preview(instruction="Please review the invoice", person="Dana Northwind", text="Done")
+    assert p["blocked"] and "word for word in texts" in p["reasons"][0]

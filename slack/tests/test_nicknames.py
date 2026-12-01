@@ -123,6 +123,7 @@ def test_a_follow_up_goes_stale(world):
     rows = [json.loads(line) for line in path.read_text().splitlines()]
     old = (datetime.now(timezone.utc) - timedelta(hours=13)).isoformat(timespec="seconds")
     path.write_text("".join(json.dumps({**r, "at": old}) + "\n" for r in rows))
+    writes._SHOWN.clear()  # thirteen hours on, the preview is long gone too
     assert preview(world, instruction="tell her yes", text="Yes.")["blocked"]
 
 

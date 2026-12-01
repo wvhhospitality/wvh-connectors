@@ -301,6 +301,42 @@ FOLLOW_UP_SECONDS = 12 * 3600  # how long a conversation counts as "already goin
 
 # Conversations Claude read in this server process: (client_code, channel ref, channel id, when).
 _RECENT_READS: list[tuple[str, str, str, float]] = []
+# What read messages said, in memory only, to spot an instruction quoted from them.
+_READ_TEXTS: list[tuple[float, str]] = []
+# Previews that went through: (client_code, target id or label, when, what it said).
+_SHOWN: list[tuple[str, str, float, str]] = []
+SHOWN_SECONDS = 30 * 60
+
+
+def note_texts(texts: list[str]) -> None:
+    now = time.time()
+    _READ_TEXTS[:] = [t for t in _READ_TEXTS if now - t[0] <= FOLLOW_UP_SECONDS][-400:]
+    _READ_TEXTS.extend((now, t) for t in texts if t)
+
+
+def _read_texts() -> list[str]:
+    now = time.time()
+    return [t for when, t in _READ_TEXTS if now - when <= FOLLOW_UP_SECONDS]
+
+
+def _place(target: Target | None) -> str:
+    return (target.id or normalize(target.label)) if target is not None else ""
+
+
+def _digest(content: str) -> str:
+    return hashlib.sha256(" ".join((content or "").split()).encode("utf-8")).hexdigest()
+
+
+def _shown(client_code: str, target: Target | None, content: str) -> bool:
+    """Was this same message shown for this place, in this workspace, in the last half hour?"""
+    now, digest = time.time(), _digest(content)
+    return target is not None and any(c == client_code and k == _place(target) and d == digest and now - t <= SHOWN_SECONDS
+                                      for c, k, t, d in _SHOWN)
+
+
+def _forget_shown(client_code: str, target: Target | None) -> None:
+    """Once it's posted, the yes is spent: the next "send it" is about a new message."""
+    _SHOWN[:] = [x for x in _SHOWN if not (x[0] == client_code and x[1] == _place(target))]
 
 
 def note_read(client_code: str, channel_ref: str, channel_id: str = "") -> None:
@@ -392,6 +428,7 @@ def prepare(cfg: Config, pool: WorkspacePool, tickets: Tickets, tool: str, raw: 
     found = review(
         ws=ws, others=others, instruction=instruction, target=target, texts=texts,
         said_as=said_as, continuing=_continuing(cfg, ws, target), nicknames=nicknames.load(),
+        shown_before=_shown(ws.client_code, target, _content(args, spec)), read_texts=_read_texts(),
     )
     if tool == "upload_file":
         found.flags.append(f"The filter can't read inside {args['_filename']}. Confirm it's the right file.")
@@ -409,6 +446,13 @@ def prepare(cfg: Config, pool: WorkspacePool, tickets: Tickets, tool: str, raw: 
         _audit(cfg, "refused", tool=tool, client_code=ws.client_code, company=company,
                to=base["to"], instruction=instruction, reason=found.blocks)
         return {**base, "blocked": True, "reasons": found.blocks, "flags": found.flags}
+    if target is not None:
+        _SHOWN[:] = [x for x in _SHOWN if time.time() - x[2] <= SHOWN_SECONDS][-50:]
+        _SHOWN.append((ws.client_code, _place(target), time.time(), _digest(_content(args, spec))))
+    if found.understood:
+        # Loose wording counted: written down so it can be reviewed later.
+        _audit(cfg, "understood", tool=tool, client_code=ws.client_code, company=company, to=base["to"],
+               instruction=instruction, understood=found.understood)
 
     ticket = tickets.issue(
         Pending(tool, ws.client_code, live["team_id"], args, target, instruction, found.read_back, time.monotonic(),
@@ -423,6 +467,7 @@ def prepare(cfg: Config, pool: WorkspacePool, tickets: Tickets, tool: str, raw: 
         "recent_context": _context(pool, ws, target),
         "flags": found.flags,
         "read_back_required": found.read_back,
+        **({"understood": found.understood} if found.understood else {}),
         "say_this": f"{spec.verb} to {base['to']} in {company}.",
         "confirm_with": confirm_with,
     }
@@ -470,6 +515,7 @@ def confirm(
         _audit(cfg, "failed", **record, reason=str(error))
         raise error from exc
     _audit(cfg, "done", **record, result=result)
+    _forget_shown(pending.client_code, pending.target)
     reply = {"done": True, "realm": live["team"], "client_code": ws.client_code, "to": record["to"], **result}
     if pending.remember:
         nick, full = pending.remember

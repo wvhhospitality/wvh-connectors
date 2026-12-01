@@ -14,6 +14,6 @@ def _private_nicknames(tmp_path, monkeypatch):
     monkeypatch.setenv("WVH_NICKNAMES", str(tmp_path / "nicknames.yaml"))
     from wvh_slack_mcp import writes
 
-    writes._RECENT_READS.clear()
+    writes._RECENT_READS.clear(); writes._SHOWN.clear(); writes._READ_TEXTS.clear()
     yield
-    writes._RECENT_READS.clear()
+    writes._RECENT_READS.clear(); writes._SHOWN.clear(); writes._READ_TEXTS.clear()

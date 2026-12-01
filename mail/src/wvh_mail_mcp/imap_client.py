@@ -660,6 +660,20 @@ def names_for_address(pool: IMAPPool, account: Account, address: str) -> set[str
     return {name for name, addr in pairs if addr == address and name and "@" not in name}
 
 
+def has_written_to(pool: IMAPPool, account: Account, address: str) -> bool:
+    """Has this mailbox ever sent mail to that address (to, cc or bcc)? Sent folder, read-only."""
+    address = address.strip().lower()
+    if not address or '"' in address or " " in address:
+        return False
+    with pool.connection(account) as client:
+        client.select_folder(pool.folder(account, client, "sent"), readonly=True)
+        try:
+            uids = client.gmail_search(f"to:{address} OR cc:{address} OR bcc:{address}")
+        except Exception:  # noqa: BLE001 - not Gmail
+            uids = client.search(["OR", "TO", address, "OR", "CC", address, "BCC", address])
+    return bool(uids)
+
+
 def addresses_for_name(pool: IMAPPool, account: Account, name: str) -> set[str]:
     """Addresses this mailbox has seen under that name (first and last, or first name alone)."""
     clean = " ".join(name.split())

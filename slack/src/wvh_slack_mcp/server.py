@@ -474,6 +474,8 @@ def _dispatch(name: str, args: dict[str, Any]) -> Any:
     ws = cfg.find(args["workspace"])
     pool.verify_realm(ws)  # the login must answer for this workspace, or nothing comes back
     result = _read_tool(pool, ws, name, args, save_files=not remote)
+    if not remote and not isinstance(result, FileReply):
+        writes.note_texts(_texts_in(result))  # to spot an instruction quoted from what was read
     if name in ("read_channel", "read_thread") and not remote:
         try:
             channel_id = pool.resolve_target(ws, args["channel"]).id
@@ -485,6 +487,21 @@ def _dispatch(name: str, args: dict[str, Any]) -> Any:
         result.meta["realm"] = stamp
         return result
     return {"realm": stamp, "result": result}
+
+
+def _texts_in(node: Any, found: list[str] | None = None) -> list[str]:
+    """Every 'text' a read returned (messages, threads, search hits), for spotting quotes."""
+    found = [] if found is None else found
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "text" and isinstance(value, str):
+                found.append(value)
+            else:
+                _texts_in(value, found)
+    elif isinstance(node, list):
+        for item in node:
+            _texts_in(item, found)
+    return found[:500]
 
 
 def _render(result: Any) -> list[TextContent | ImageContent]:

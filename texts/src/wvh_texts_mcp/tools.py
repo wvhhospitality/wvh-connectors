@@ -533,7 +533,7 @@ def _read_texts(s: Session, args: dict[str, Any]) -> dict[str, Any]:
         messages = s.store.fetch(thread.chat_ids, limit + 1, since=since, before_id=before_id)
     has_more = len(messages) > limit
     shown = messages[:limit]
-    sending.note_read(thread.key, thread.name)
+    sending.note_read(thread.key, thread.name, [str(m.text or "") for m in shown])
     _audit(s.config, "read_texts", thread.name, len(shown))
     result = {
         "status": "ok",
@@ -776,14 +776,21 @@ def _send_text(s: Session, args: dict[str, Any]) -> dict[str, Any]:
     if isinstance(built, dict):
         return {"blocked": True, "nothing_sent": True, **built}
     target, also = built
+    shown_before = sending.shown(target.key, _file_digest(text, files))
     finding = sending.review(
         config=s.config, instruction=instruction, target=target, text=text, files=files, said_as=said_as,
         nickname_means=s.directory.nickname_target, also_could_be=also,
+        shown_before=shown_before, read=sending.read_texts(),
     )
     base = {"dry_run": True, "nothing_sent": True, "to": target.name, "reached_at": target.reached_at}
     if finding.blocks:
         sending.audit(s.config, "refused", key=target.key, to=target.name, instruction=instruction, reason=finding.blocks)
         return {**base, "blocked": True, "reasons": finding.blocks, "flags": finding.flags}
+    sending.note_preview(target.key, _file_digest(text, files))  # only a preview that went through showed who it's for
+    if finding.understood:
+        # Loose wording counted: written down so it can be reviewed later.
+        sending.audit(s.config, "understood", key=target.key, to=target.name, instruction=instruction,
+                      understood=finding.understood)
 
     ticket = sending.TICKETS.issue(
         sending.Pending(
@@ -806,6 +813,7 @@ def _send_text(s: Session, args: dict[str, Any]) -> dict[str, Any]:
         "data_notice": data_notice(s.owner),
         "flags": finding.flags,
         "read_back_required": finding.read_back,
+        **({"understood": finding.understood} if finding.understood else {}),
         "say_this": f'Text to {target.name} ({target.reached_at}{service}): "{text[:300]}"{files_note}.',
         "confirm_with": confirm_with,
     }
@@ -888,6 +896,7 @@ def _confirm_send(config: Config, args: dict[str, Any]) -> dict[str, Any]:
             "conflict": f"Sent, but {pending.new_nickname!r} wasn't saved as a nickname: it already means someone else.",
         }[saved]
     sending.audit(config, "sent", **record, delivery=delivery.plain(), nickname=pending.new_nickname)
+    sending.forget_shown(pending.target.key)
     result = {"done": True, "to": target.name, "reached_at": target.reached_at, "delivery": delivery.plain()}
     if note:
         result["nickname"] = note

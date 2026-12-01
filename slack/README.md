@@ -117,6 +117,7 @@ You shouldn't have to say the magic word.
 
 - **Nicknames.** Say "Slack Danny." If Claude knows Danny is Dana Northwind, it prepares the post to Dana and the preview says so: "You said Danny. This goes to Dana Northwind." Your yes sends it, and teaches the nickname for good. The list lives on your Mac at `~/Library/Application Support/wvh-connectors/nicknames.yaml`, shared with the mail and texts connectors, so you teach each nickname once. A nickname that already means someone else is refused, never overwritten.
 - **Follow-ups.** In a conversation already going, the post you just confirmed there or a thread Claude just read with you, "tell him yes" continues it without naming the workspace or channel again, for 12 hours. The preview says which conversation it's continuing, and still waits for your yes.
+- **Dictation slips.** "Danna" for Dana, or a slip of the workspace's own name, counts the way a person would hear it. A slip of a workspace name counts only when it fits that workspace and no other. A plain "send it" approves only the message a preview just showed, in that same place. Each loose match is written in the record as `understood`. Words that appear word for word in Slack messages Claude read are never taken as yours.
 - **What doesn't change.** Every post is previewed and needs your yes. A hold is absolute. A message that names another company is refused. Passwords, keys and Social Security numbers never go out. `@channel` only when you ask for it.
 
 ## What Claude can do with it

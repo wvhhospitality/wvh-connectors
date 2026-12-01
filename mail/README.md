@@ -59,9 +59,11 @@ python3 ~/wvh-connectors/tools/claude_register.py add --name robin-mail --comman
 - "Me": a note to your own mailbox.
 - A conversation already going: right after Claude reads you an email, "tell her yes" answers it; right after a send, "and send the other one too" goes to the same people. Claude reads it back first.
 
-**Stopped outright:** no words from you; words that don't name anyone it goes to; a nickname you didn't actually say; something that looks like a password, a key or a Social Security number; a signer who is set up to draft only.
+**People you already know, heard the way a person would.** Someone is known when this mailbox has written to them before (its Sent Mail), or when they're in your own client list (`known_people.yaml`, below). For them, dictation slips count: "Danna" for Dana, a slip in their address ("dana at exampple dot org" for dana@example.org), the address spoken out, or their company ("send it to Example" for an address at example.org). So does a plain "send it," "yes," or "go ahead": right after a preview or a saved draft showed that same message to them, it approves it; with nothing shown first, Claude reads back who it goes to and your yes approves it. Every loose match is written in the record (`sent.jsonl`, as `understood`) so you can review it. Someone this mailbox has never written to still has to be named, and everyday words ("send", "the team") never count as a name.
 
-**Needs your yes, read back first:** anyone outside your own domains, a nickname used for the first time, a follow-up where no one was named, a file attached, a sensitive subject (payroll, bank details) going to more than two people, an address nothing on your Mac recognizes.
+**Stopped outright:** no words from you; words that don't name anyone it goes to; a nickname you didn't actually say; words that appear word for word in an email or attachment Claude read (an email can't give the go-ahead, even by quoting you); something that looks like a password, a key or a Social Security number; a signer who is set up to draft only.
+
+**Needs your yes, read back first:** anyone outside your own domains, a nickname used for the first time, a follow-up where no one was named, a plain "send it" with nothing shown first, a file attached, a sensitive subject (payroll, bank details) going to more than two people, an address nothing on your Mac recognizes.
 
 **Also true:** a mailbox sends at most 10 emails in 5 minutes, so a runaway loop stops; a message to more than 20 people is refused; every send, refusal and failure is recorded in your settings folder (the first 200 characters, never the whole email, never a password).
 
@@ -97,6 +99,7 @@ Everything personal lives in one folder named after the install, outside the app
     drafts.jsonl    kept by the connector: one line per draft it saved (no message text)
 
 ~/Library/Application Support/wvh-connectors/nicknames.yaml   nicknames you've confirmed, shared by the WvH connectors
+~/Library/Application Support/wvh-connectors/known_people.yaml   optional: people from your own client records (name, other names, addresses)
 ```
 
 Passwords are not in those folders. They are in the Mac's Keychain, under the install's name (`robin-mail`), one per mailbox address.

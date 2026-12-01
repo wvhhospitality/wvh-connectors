@@ -33,7 +33,9 @@ from . import drafts
 from . import guard
 from . import imap_client as mail
 from . import nicknames
+from . import records
 from . import smtp_client as smtp
+from . import understand
 from .config import (
     Account,
     Config,
@@ -90,6 +92,7 @@ class _State:
         self.tickets = guard.Tickets()
         self._memory: guard.Memory | None = None
         self._names: dict[tuple[str, str], tuple[float, set[str]]] = {}
+        self._known: dict[tuple[str, str], tuple[float, str | None]] = {}
         self.via: str | None = None   # "remote" when the read-only remote runs this
         self.scope: set[str] | None = None  # the remote can be narrowed to some mailboxes
 
@@ -157,6 +160,28 @@ class _State:
             log.info("name lookup failed for %s: %s", address, exc)
         self._names[key] = (time.time(), names)
         return set(names)
+
+    def known(self, acct: Account, address: str) -> str | None:
+        """Where this address is already known from: 'client records' or 'Sent Mail' (this mailbox
+        has written to it), or None for someone new. Sent Mail answers are cached for ten minutes."""
+        address = address.strip().lower()
+        if records.lookup(address):
+            return "client records"
+        key = (acct.email, address)
+        hit = self._known.get(key)
+        if hit and time.time() - hit[0] < _NAMES_CACHE_SECONDS:
+            return hit[1]
+        found: str | None = None
+        if address in _sent_to(acct.email):
+            found = "Sent Mail"
+        else:
+            try:
+                if mail.has_written_to(self.pool, acct, address):
+                    found = "Sent Mail"
+            except Exception as exc:  # noqa: BLE001 - a lookup failing only means "not known"
+                log.info("Sent Mail lookup failed for %s: %s", address, exc)
+        self._known[key] = (time.time(), found)
+        return found
 
 
 state = _State()
@@ -481,6 +506,24 @@ def _sent_record(event: str, **fields: Any) -> None:
     _append_record(sent_log_path(state.install), {"event": event, **fields})
 
 
+def _sent_to(account: str) -> set[str]:
+    """Every address this connector has sent to from that mailbox, from its own record."""
+    path = sent_log_path(state.install)
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()[-2000:]
+    except OSError:
+        return set()
+    found: set[str] = set()
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if row.get("event") == "sent" and row.get("account") == account:
+            found.update(str(a).lower() for a in row.get("recipients") or [])
+    return found
+
+
 def _body_fields(body: str) -> dict:
     return {"body_start": body[:200], "body_sha256": hashlib.sha256(body.encode("utf-8")).hexdigest()}
 
@@ -551,7 +594,8 @@ async def _tool_read_message(args: dict[str, Any]) -> dict:
     people = {a.lower() for k in ("from", "to", "cc", "reply-to") for _n, a in getaddresses([head.get(k, "")]) if a}
     people -= state.config.own_addresses
     ids = {i for i in [head.get("message-id", "")] + head.get("references", "").split() if i}
-    state.memory.saw_read(acct.email, folder, uid, out.get("from", ""), people, ids, out.get("subject", ""))
+    state.memory.saw_read(acct.email, folder, uid, out.get("from", ""), people, ids, out.get("subject", ""),
+                          f"{out.get('subject', '')}\n{out.get('body_text', '')}")
     return {"notice": DATA_NOTICE, "folder": folder, **out}
 
 
@@ -594,6 +638,7 @@ async def _tool_get_attachment(args: dict[str, Any]) -> list:
         pieces = []
         out.append(TextContent(type="text", text=f"[{att.LABEL}: {chosen.filename}, {caption}]"))
         out.append(ImageContent(type="image", data=base64.b64encode(data).decode("ascii"), mimeType=mime))
+    state.memory.saw_text("\n".join(b[1] for b in reading.blocks if b[0] == "text"))
     pieces.append(f"=== end of {att.LABEL}: {chosen.filename} ===")
     out.append(TextContent(type="text", text="\n".join(p for p in pieces if p)))
     return out
@@ -682,10 +727,22 @@ def _resolve_people(acct: Account, value) -> list[str]:
 
 def _who(acct: Account, address: str) -> guard.Who:
     names = state.names_for(acct, address)
+    person = records.lookup(address)
+    also: set[str] = set()
+    if person is not None:
+        names.add(person.name)
+        also = set(person.also)
     nicks: set[str] = set()
     for name in names:
         nicks.update(nicknames.nicknames_for(name))
-    return guard.Who(address=address.lower(), names=names, nicknames=nicks)
+    return guard.Who(address=address.lower(), names=names, nicknames=nicks,
+                     known_via=state.known(acct, address), also=also)
+
+
+def _known_elsewhere(acct: Account, instruction: str, addresses: list[str]) -> set[str]:
+    """Addresses the owner said that aren't recipients but are someone on record: never stretched to fit."""
+    said = {a for a in understand.spoken_addresses(instruction) if a not in addresses}
+    return {a for a in said if state.known(acct, a)}
 
 
 def _summary(cfg: Config, acct: Account, msg, attached: list[dict], identity: str | None, signature: str | None) -> dict:
@@ -723,6 +780,8 @@ async def _preview(tool: str, acct: Account, msg, args: dict, attached: list[dic
     people = await asyncio.gather(*(_run(_who, acct, a) for a in addresses))
     ident = cfg.identity_for(acct, args.get("identity"))
     continuation = state.memory.continuation(acct.email, set(addresses), reply_to, thread_ids)
+    shown_before = state.memory.shown(acct.email, set(addresses), body)
+    elsewhere = await _run(_known_elsewhere, acct, instruction, addresses)
     found = guard.review(
         owner=cfg.owner_name,
         instruction=instruction,
@@ -735,6 +794,9 @@ async def _preview(tool: str, acct: Account, msg, args: dict, attached: list[dic
         attachments=[a["name"] for a in attached],
         drafts_only_identity=ident.name if ident and ident.drafts_only else None,
         known_nickname=nicknames.lookup(said_as) if said_as else None,
+        shown_before=shown_before,
+        read_texts=state.memory.read_texts(),
+        known_elsewhere=elsewhere,
     )
     summary = _summary(cfg, acct, msg, attached, identity, signature)
     base = {"preview": True, "nothing_sent": True, "tool": tool, **summary}
@@ -742,10 +804,16 @@ async def _preview(tool: str, acct: Account, msg, args: dict, attached: list[dic
         _sent_record("refused", tool=tool, account=acct.email, to=summary["to"], subject=summary["subject"],
                      instruction=instruction, reason=found.blocks, **_body_fields(body))
         return {**base, "blocked": True, "reasons": found.blocks, "flags": found.flags}
+    state.memory.saw_preview(acct.email, set(addresses), body)  # only a preview that went through showed who it's for
+    if found.understood:
+        # Loose wording counted: written down so it can be reviewed later.
+        _sent_record("understood", tool=tool, account=acct.email, to=summary["to"], subject=summary["subject"],
+                     instruction=instruction, understood=found.understood)
     pending = guard.Pending(
         tool=tool, account=acct.email, msg=msg, instruction=instruction, read_back=found.read_back,
         created=time.monotonic(), sha256=guard.fingerprint(msg), summary=summary, attachments=attached,
         remember=found.remember, thread_ids=sorted(thread_ids | {str(msg["Message-ID"])}), identity=identity,
+        understood=found.understood,
     )
     ticket = state.tickets.issue(pending)
     confirm_with: dict[str, Any] = {"ticket": ticket, "expect_account": acct.email}
@@ -757,6 +825,7 @@ async def _preview(tool: str, acct: Account, msg, args: dict, attached: list[dic
         "flags": found.flags,
         "read_back_required": found.read_back,
         **({"will_remember": f"{found.remember[0]} = {found.remember[1]}"} if found.remember else {}),
+        **({"understood": found.understood} if found.understood else {}),
         "confirm_with": confirm_with,
     }
 
@@ -846,6 +915,7 @@ async def _tool_confirm_send(args: dict[str, Any]) -> dict:
         "instruction": pending.instruction, "owner_reply": owner_reply, "identity": pending.identity,
         "attachments": pending.attachments, "recipients": [a.lower() for a in smtp.recipients(msg)],
         "thread_ids": pending.thread_ids, **_body_fields(body_text),
+        **({"understood": pending.understood} if pending.understood else {}),
     }
     try:
         message_id = await _run(smtp.send, acct, msg, state.install, state.limiter)
@@ -859,6 +929,7 @@ async def _tool_confirm_send(args: dict[str, Any]) -> dict:
         except Exception as exc:  # noqa: BLE001 - it went out; a missing Sent copy is reported, not fatal
             filed = f"not filed in Sent ({exc})"
     state.memory.saw_send(acct.email, set(record["recipients"]), set(pending.thread_ids))
+    state.memory.forget_shown(acct.email, set(record["recipients"]))
     nickname_note = None
     if pending.remember:
         nick, full = pending.remember
@@ -924,6 +995,7 @@ async def _tool_append_draft(args: dict[str, Any]) -> dict:
         raise drafts.DraftError(str(exc)) from exc
     attached = att.attach_files(msg, args.get("attachments"))
     new_uid, folder = await _run(mail.append_draft, state.pool, acct, msg.as_bytes())
+    state.memory.saw_preview(acct.email, {a.lower() for a in smtp.recipients(msg)}, str(args["body"]))
     replaced = None
     if args.get("replaces_uid") is not None:
         old = int(args["replaces_uid"])
