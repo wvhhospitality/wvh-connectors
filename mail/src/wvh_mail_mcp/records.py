@@ -6,6 +6,7 @@
       - name: Dana Northwind
         also: [Northwind Builders]      # a company, a brand, another name they go by
         email: [dana@example.org]
+      - email: [front.desk@example.org]   # an address alone: known, named by what the mailbox calls it
 
 Something of the owner's writes this file (a sync from their client records); a connector
 only reads it. Being on it makes someone KNOWN, the same as being in this mailbox's Sent
@@ -66,9 +67,9 @@ def by_address() -> dict[str, Person]:
         data = {}
     rows = data.get("people") if isinstance(data, dict) else None
     for row in rows if isinstance(rows, list) else []:
-        if not isinstance(row, dict) or not str(row.get("name") or "").strip():
+        if not isinstance(row, dict):
             continue
-        person = Person(str(row["name"]).strip(), set(_as_list(row.get("also"))),
+        person = Person(str(row.get("name") or "").strip(), set(_as_list(row.get("also"))),
                         {e.lower() for e in _as_list(row.get("email")) if "@" in e})
         for address in person.emails:
             table[address] = person

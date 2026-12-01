@@ -730,7 +730,8 @@ def _who(acct: Account, address: str) -> guard.Who:
     person = records.lookup(address)
     also: set[str] = set()
     if person is not None:
-        names.add(person.name)
+        if person.name:
+            names.add(person.name)
         also = set(person.also)
     nicks: set[str] = set()
     for name in names:

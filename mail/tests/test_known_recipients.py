@@ -93,6 +93,15 @@ def test_the_client_records_make_someone_known(ready, tmp_path, monkeypatch):
     assert not send(to=f"marcus{AT}webbstudio.net", instruction="send it over to webb studio").get("blocked")
 
 
+def test_an_address_alone_in_the_client_records_is_known(ready, tmp_path, monkeypatch):
+    path = tmp_path / "known_people.yaml"
+    path.write_text("people:\n  - email: [dana@example.org]\n")
+    monkeypatch.setenv("WVH_KNOWN_PEOPLE", str(path))
+    ready.folders[ALL_MAIL][2] = (raw_message(sender="Dana Northwind <dana@example.org>", message_id="<d2@example.org>"), ())
+    out = send(to="dana@example.org", instruction="send it to Danna")
+    assert not out.get("blocked") and out["understood"] == ["danna ~ Dana Northwind, known recipient (client records)"]
+
+
 def test_a_saved_draft_counts_as_shown(ready):
     run("append_draft", account="Studio", to=SARA, subject="The deck", body="Here it is.")
     out = send(to=SARA, instruction="ok send it")
