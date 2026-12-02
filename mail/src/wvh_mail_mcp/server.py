@@ -939,6 +939,7 @@ async def _tool_confirm_send(args: dict[str, Any]) -> dict:
             "saved": f"Remembered: {nick} = {full}.",
             "known": f"{nick} = {full} was already saved.",
             "conflict": f"Not saved: {nick} already means someone else in the nickname list, so it was left as it was.",
+            "pronoun": f"Not saved: {nicknames.pronoun_note(nick)}",
         }[result]
         record["nickname"] = {"nickname": nick, "name": full, "result": result}
     _sent_record("sent", **record)
@@ -1085,6 +1086,8 @@ Sending always takes two steps, with {owner}'s yes in between:
 1. send_message or reply_message only previews; nothing is sent. Pass {owner}'s own
    words from this conversation, verbatim, as instruction. If they called the person
    something the mailbox doesn't (a nickname, a first name), pass that word as said_as.
+   If they said "her", "him" or "them", work out who from the conversation and pass that
+   word as said_as too: the preview reads back who it goes to, and a pronoun is never saved.
 2. Tell {owner} the preview's say_this and anything under flags. If read_back_required,
    wait for their yes. Then call confirm_send with confirm_with copied exactly, and
    their yes in their words as owner_reply when it was read back.

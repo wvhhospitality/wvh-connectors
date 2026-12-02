@@ -53,6 +53,17 @@ def load() -> dict[str, str]:
             if _clean(str(k)) and _clean(str(v)) and _clean(str(k)).lower() not in PRONOUNS}
 
 
+def is_pronoun(word: str) -> bool:
+    """True for "her", "him", "them" and the like: words that point, never names."""
+    return _clean(word).lower() in PRONOUNS
+
+
+def pronoun_note(word: str) -> str:
+    """Why a pronoun is never saved as a nickname, said plainly."""
+    return (f"'{_clean(word)}' is a pronoun: it means whoever is in view at the time, never one person, "
+            "so it is never saved as a nickname.")
+
+
 def lookup(nickname: str) -> str | None:
     return load().get(_clean(nickname).lower())
 
@@ -63,12 +74,13 @@ def nicknames_for(full_name: str) -> list[str]:
 
 
 def remember(nickname: str, full_name: str) -> str:
-    """Save one nickname. Returns 'saved', 'known', or 'conflict' (it already means someone else)."""
+    """Save one nickname. Returns 'saved', 'known', 'pronoun' (never saved: see pronoun_note),
+    or 'conflict' (it already means someone else, or isn't a name)."""
     nickname, full_name = _clean(nickname), _clean(full_name)
     if not nickname or not full_name or "@" in nickname + full_name or re.search(r"\d{3}", nickname + full_name):
         return "conflict"  # names only: never an address or a number
-    if nickname.lower() in PRONOUNS:
-        return "conflict"  # "her" is whoever is in view, never one person
+    if is_pronoun(nickname):
+        return "pronoun"  # "her" is whoever is in view, never one person
     target = path()
     target.parent.mkdir(parents=True, exist_ok=True)
     with (target.parent / ".nicknames.lock").open("w") as lock:

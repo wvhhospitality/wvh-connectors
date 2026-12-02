@@ -288,9 +288,13 @@ def review(
 
     said = (said_as or "").strip()
     said_is_new = False
+    said_pronoun = False
     if said:
         if not mentions(instruction, said):
             found.blocks.append(f"{said!r} isn't in {owner}'s words. A nickname has to be what {owner} actually said.")
+        elif shared_nicknames.is_pronoun(said):
+            # "her", "him": whoever is in view. Never looked up, never saved; who it goes to is read back.
+            said_pronoun = not (target.kind == "me" and normalize(said) in ("me", "myself"))
         else:
             means = nickname_means(said)
             if means and normalize(means) != normalize(target.name):
@@ -343,6 +347,11 @@ def review(
         found.flags.append(
             f"{owner[:1].upper() + owner[1:]} said {said!r}. This goes to {target.name} ({target.reached_at}). "
             f"Saying yes also remembers {said} = {target.name} for every connector on this Mac."
+        )
+    if said_pronoun:
+        found.flags.append(
+            f"{owner[:1].upper() + owner[1:]} said {said!r}, which points at whoever is in view. This goes to "
+            f"{target.name} ({target.reached_at}). Confirm that's who was meant. {said!r} is never saved as a nickname."
         )
     if carry_on is not None:
         found.flags.append(f"Their words don't name anyone, so this carries on the conversation with {carry_on.name}. Confirm that's who.")

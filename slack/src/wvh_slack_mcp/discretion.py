@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .config import Workspace, owner_cap, owner_name
+from . import nicknames as shared_nicknames
 from . import understand
 
 TICKET_SECONDS = 600  # a confirmation doesn't survive a gap
@@ -203,6 +204,14 @@ def review(
                 found.blocks.append(
                     f"'{said}' isn't in {owner_name()}'s words, so it can't stand for who was meant."
                 )
+            elif shared_nicknames.is_pronoun(said):
+                # "her", "him": whoever is in view. Never looked up, never saved; who it goes to is read back.
+                by_nickname = True
+                if not (target.to_self and normalize(said) in ("me", "myself")):
+                    found.flags.append(
+                        f"{owner_cap()} said '{said}', which points at whoever is in view. This goes to "
+                        f"{target.label}. Confirm that's who was meant. '{said}' is never saved as a nickname."
+                    )
             elif known and not any(_same_person(known, p) for p in everyone):
                 found.blocks.append(
                     f"{owner_cap()} calls {known} '{said}', not {target.label}. Check who was meant."

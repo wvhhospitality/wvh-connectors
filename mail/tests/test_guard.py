@@ -72,3 +72,10 @@ def test_memory_reads_recent_sends_from_the_record(tmp_path):
     assert memory.continuation("robin@example.com", {"old@example.org"}, None, set()) is None
     assert memory.continuation("robin@example.com", {"nico@example.org"}, None, set()) is None
     assert memory.continuation("other@example.com", {"sam@example.com"}, None, set()) is None
+
+
+def test_a_pronoun_reads_back_and_is_never_remembered():
+    dana = who("dana@example.org", "Dana Northwind", "Dana")
+    found = review("email her the deck", [dana], said_as="her")
+    assert not found.blocks and found.read_back and found.remember is None
+    assert any("points at whoever is in view" in f for f in found.flags)

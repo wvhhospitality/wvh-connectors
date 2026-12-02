@@ -131,3 +131,33 @@ def test_the_record_names_the_conversation(world):
     _confirm(world, preview(world))
     row = audit(world)[-1]
     assert row["event"] == "done" and row["target_id"]
+
+
+# ─── Pronouns: whoever is in view, never a nickname ──────────────────────
+
+
+def test_a_pronoun_is_read_back_and_never_remembered(world):
+    reply = preview(world, instruction="tell her the estimate looks right", said_as="her")
+    assert not reply.get("blocked") and reply["read_back_required"]
+    assert any("points at whoever is in view" in f for f in reply["flags"])
+    done = _confirm(world, reply)
+    assert done["done"] and "nickname" not in done
+    assert nicknames.lookup("her") is None
+
+
+def test_an_old_pronoun_row_means_no_one(world):
+    _nicks(her="Nico Reyes", Danny="Dana Northwind")
+    assert nicknames.lookup("her") is None and nicknames.lookup("Danny") == "Dana Northwind"
+    reply = preview(world, instruction="tell her the estimate looks right", said_as="her")
+    assert not reply.get("blocked") and not any("Nico Reyes" in f for f in reply["flags"])
+
+
+def test_find_person_answers_a_pronoun_plainly(world):
+    cfg, pool, _ = world
+    found = server._find_person(cfg, pool, "her")
+    assert found["pronoun"] and found["matches"] == [] and "never saved as a nickname" in found["note"]
+
+
+def test_saving_a_pronoun_is_refused_with_a_reason(world):
+    assert nicknames.remember("them", "Dana Northwind") == "pronoun"
+    assert nicknames.load() == {}

@@ -442,3 +442,19 @@ def test_save_attachment_goes_to_downloads_under_the_install(ready, home):
     assert path.parent == (home / "Downloads" / "robin-mail").resolve()
     assert path.name.endswith("_example.org_call-sheet.pdf") and path.read_bytes() == b"%PDF-1.4 x"
     assert not os.access(path, os.X_OK)
+
+
+def test_a_pronoun_is_read_back_and_never_remembered(ready, fake_smtp, nicknames_file):
+    out = send(to="dana@example.org", said_as="her", instruction="email her the deck")
+    assert not out.get("blocked") and out["read_back_required"]
+    assert any("points at whoever is in view" in f and "Dana Northwind" in f for f in out["flags"])
+    assert "will_remember" not in out
+    done = confirm(out, reply="yes")
+    assert done["sent"] and "nickname" not in done
+    assert not nicknames_file.exists()
+
+
+def test_an_old_pronoun_row_never_points_mail_at_someone(ready, nicknames_file):
+    nicknames_file.write_text("nicknames:\n  her: Nico Reyes\n")
+    out = send(to="dana@example.org", said_as="her", instruction="email her the deck")
+    assert not out.get("blocked") and not any("Nico Reyes" in f for f in out["flags"])

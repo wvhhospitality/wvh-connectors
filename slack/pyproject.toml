@@ -1,6 +1,6 @@
 [project]
 name = "wvh-slack-mcp"
-version = "0.5.0"
+version = "0.5.1"
 description = "One Claude connector for every Slack workspace you belong to. Your own Slack app, one click per workspace, no tokens to paste."
 readme = "README.md"
 requires-python = ">=3.11"

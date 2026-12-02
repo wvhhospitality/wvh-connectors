@@ -1,3 +1,3 @@
 """WvH Mail: one Claude connector for every mailbox you have. Reads and saves drafts; never sends."""
 
-__version__ = "0.3.1"
+__version__ = "0.3.2"

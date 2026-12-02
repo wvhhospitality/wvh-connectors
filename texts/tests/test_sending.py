@@ -412,3 +412,31 @@ def test_words_quoted_from_texts_never_send(allowed, messages_app):
     call("read_texts", {"person": "Dana Northwind"})
     p = _preview(instruction="Please review the invoice", person="Dana Northwind", text="Done")
     assert p["blocked"] and "word for word in texts" in p["reasons"][0]
+
+
+# ─── Pronouns: whoever is in view, never a nickname ─────────────────────────
+
+
+def test_a_pronoun_is_read_back_and_never_remembered(allowed, messages_app):
+    p = _preview(instruction="Text her I'm here", person="Dana Northwind", text="I'm here", said_as="her")
+    assert not p.get("blocked") and p["read_back_required"]
+    flags = " ".join(p["flags"])
+    assert "points at whoever is in view" in flags and "Dana Northwind" in flags and "remembers" not in flags
+    done = _confirm(p, "yes")
+    assert done["done"] and not done.get("nickname")
+    assert nicknames.load() == {}
+
+
+def test_an_old_pronoun_row_never_points_a_text_at_someone(allowed):
+    nicknames.path().parent.mkdir(parents=True, exist_ok=True)
+    nicknames.path().write_text("nicknames:\n  her: Nico Reyes\n  Danny: Dana Northwind\n")
+    assert nicknames.load() == {"danny": "Dana Northwind"}
+    p = _preview(instruction="Text her I'm here", person="Dana Northwind", text="I'm here", said_as="her")
+    assert not p.get("blocked") and "Nico Reyes" not in " ".join(p["flags"])
+
+
+def test_saving_a_pronoun_is_refused_with_a_reason(allowed):
+    for word in ("her", "Him", "them", "she", "he", "they", "you"):
+        assert nicknames.remember(word, "Dana Northwind") == "pronoun", word
+    assert "never saved as a nickname" in nicknames.pronoun_note("her")
+    assert nicknames.load() == {}

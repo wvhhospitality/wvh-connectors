@@ -220,3 +220,13 @@ def test_import_keeps_sweeps_closed_when_the_old_list_wasnt_approved(world, tmp_
     staged = tmp_path / "s" / "people.yaml"
     assert run("import", str(old), "--to", str(staged), "--nicknames-to", str(tmp_path / "s" / "n.yaml")) == 0
     assert yaml.safe_load(staged.read_text())["sweep_hold"] == ["Dana Northwind"]
+
+
+def test_a_pronoun_is_never_a_nickname(allowed, capsys):
+    assert run("nickname", "her", "Nico Reyes") == 2
+    assert "is a pronoun" in capsys.readouterr().out
+    assert "her" not in load_config().nicknames
+    data = _settings(allowed)
+    data.setdefault("nicknames", {})["him"] = "Nico Reyes"  # typed in by hand
+    allowed.settings.write_text(yaml.safe_dump(data))
+    assert "him" not in load_config().nicknames

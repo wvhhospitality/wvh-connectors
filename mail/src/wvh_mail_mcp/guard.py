@@ -33,7 +33,7 @@ from email.message import EmailMessage
 from pathlib import Path
 from typing import Any
 
-from . import understand
+from . import nicknames, understand
 
 TICKET_SECONDS = 600              # a confirmation doesn't survive a gap
 CONTINUE_SECONDS = 12 * 60 * 60   # how long a conversation counts as "already going"
@@ -224,7 +224,14 @@ def review(
     if said and not by_name and by_said:
         target = next((p for p in people if p.full_name), people[0] if people else None)
         if target is not None:
-            if known_nickname and target.full_name and known_nickname.lower() == target.full_name.lower():
+            if nicknames.is_pronoun(said):
+                # "her", "him": whoever is in view. Never looked up, never saved; who it goes to is read back.
+                if not (to_self and said.lower() in ("me", "myself")):
+                    found.flags.append(
+                        f"{Owner} said {said}, which points at whoever is in view; this goes to {target.label()}. "
+                        f"Confirm that's who was meant. '{said}' is never saved as a nickname."
+                    )
+            elif known_nickname and target.full_name and known_nickname.lower() == target.full_name.lower():
                 pass  # a nickname confirmed before, for this very person
             elif known_nickname:
                 found.flags.append(

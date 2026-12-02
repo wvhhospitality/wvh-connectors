@@ -524,5 +524,6 @@ def confirm(
             "saved": f"From now on, {nick} means {full} in Slack, mail and texts.",
             "known": f"{nick} already meant {full}.",
             "conflict": f"{nick} already means someone else, so it wasn't saved. Edit nicknames.yaml to change it.",
+            "pronoun": nicknames.pronoun_note(nick),
         }[status]
     return reply

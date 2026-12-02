@@ -32,6 +32,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
+from . import nicknames as shared_nicknames
 
 DEFAULT_INSTALL = "wvh-texts"
 DEFAULT_OWNER = "the owner"
@@ -267,7 +268,8 @@ def load_config(path: Path | None = None, install: str | None = None) -> Config:
     nicknames_raw = raw.get("nicknames") or {}
     if not isinstance(nicknames_raw, dict):
         raise ConfigError(f"nicknames in {cfg_path.name} should pair each nickname with a name.")
-    nicknames = {str(k).strip().lower(): str(v).strip() for k, v in nicknames_raw.items() if str(k).strip() and str(v).strip()}
+    nicknames = {str(k).strip().lower(): str(v).strip() for k, v in nicknames_raw.items()
+                 if str(k).strip() and str(v).strip() and not shared_nicknames.is_pronoun(str(k))}
 
     owner = os.environ.get("WVH_TEXTS_OWNER") or raw.get("owner_name")
     owner = str(owner).strip() if owner and str(owner).strip() else DEFAULT_OWNER

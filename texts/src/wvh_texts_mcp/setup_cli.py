@@ -361,6 +361,9 @@ def cmd_nickname(install: str, nick: str, name: str | None, remove: bool) -> int
     if not name:
         print('Give the full name too, such as: nickname Dee "Dana Northwind"')
         return 2
+    if shared_nicknames.is_pronoun(nick):
+        print(f"Not saved. {shared_nicknames.pronoun_note(nick)}")
+        return 2
     nicknames[key or nick.strip()] = name.strip()
     write_settings(path, data)
     print(f"Saved for this install: {nick.strip()!r} means {name.strip()}. A nickname never puts anyone on the list.")

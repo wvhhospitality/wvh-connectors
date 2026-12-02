@@ -291,3 +291,10 @@ def test_settings_file_is_not_written_by_any_tool(allowed):
     for name, args in [("find_person", {"name": "Sam"}), ("read_texts", {"person": "Dee"}), ("whats_new", {}), ("allow_list", {})]:
         call(name, args)
     assert allowed.settings.read_text() == before
+
+
+def test_find_person_never_takes_a_pronoun_for_a_name(allowed):
+    found = call("find_person", {"name": "her"})
+    assert found["status"] == "pronoun" and "people" not in found
+    assert "never saved as a nickname" in found["note"]
+    assert call("find_person", {"name": "Dana"})["status"] == "ok", "real names still resolve"

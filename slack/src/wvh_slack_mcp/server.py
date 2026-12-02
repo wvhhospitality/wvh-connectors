@@ -74,7 +74,8 @@ was interrupted, preview again. If you can't tell which realm, ask: never guess.
 Nicknames: if {OWNER} calls someone by a name Slack doesn't use ("Danny" for Dana Northwind),
 work out who from what you know, put the real person in `to`, and pass {OWNER}'s word as
 `said_as`. The preview reads it back; {OWNER}'s yes teaches it for good, in Slack, mail
-and texts. Follow-ups: in a conversation already going ("tell him yes"), preview to the
+and texts. "Her", "him" and "them" are never nicknames: work out who, put them in `to`,
+and pass the word as `said_as`; the preview reads back who it goes to. Follow-ups: in a conversation already going ("tell him yes"), preview to the
 same place; the connector recognizes the conversation and asks for a read-back.
 """
 
@@ -353,6 +354,14 @@ def _connect(cfg: Config, ref: str) -> dict[str, Any]:
 
 
 def _find_person(cfg: Config, pool: WorkspacePool, name: str) -> dict[str, Any]:
+    if nicknames.is_pronoun(name) and name.strip().lower() not in ("me", "myself"):
+        return {
+            "matches": [],
+            "realms": [],
+            "pronoun": True,
+            "note": f"{nicknames.pronoun_note(name)} Work out who {owner_name()} means from the conversation "
+                    f"and search their name. If it isn't clear, ask {owner_name()}.",
+        }
     matches: list[dict] = []
     missed: list[str] = []
     real = nicknames.lookup(name)  # "Danny" -> "Dana Northwind", if the owner taught it

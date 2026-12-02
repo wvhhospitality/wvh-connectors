@@ -141,5 +141,5 @@ def test_a_pronoun_is_never_saved_or_read_as_a_nickname(tmp_path, monkeypatch):
     monkeypatch.setenv("WVH_NICKNAMES", str(path))
     path.write_text("nicknames:\n  her: Sara Lindqvist\n  Sar: Sara Lindqvist\n")
     assert nicknames.lookup("her") is None and nicknames.lookup("Sar") == "Sara Lindqvist"
-    assert nicknames.remember("him", "Marcus Webb") == "conflict"
+    assert nicknames.remember("him", "Marcus Webb") == "pronoun"
     assert "him" not in path.read_text()
