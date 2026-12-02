@@ -26,6 +26,7 @@ import certifi
 from slack_sdk import WebClient
 from slack_sdk.errors import SlackApiError
 
+from . import nicknames
 from .config import Config, CredentialError, Workspace, downloads_dir, local_timezone, owner_cap, owner_name
 from .discretion import Target, normalize
 
@@ -287,6 +288,13 @@ class WorkspacePool:
             mine = next((m for m in self._load_members(ws) if m["id"] == owner_id), None) if owner_id else None
             if mine is not None:
                 return self._person_target(mine)
+
+        # A nickname the owner pinned to an account in this workspace means that account, by id.
+        pinned = nicknames.account(name, "slack", ws.team_id) if ws.team_id else None
+        if pinned:
+            member = next((m for m in self._load_members(ws) if m["id"] == pinned), None)
+            if member is not None:
+                return self._person_target(member)
 
         hits = self.find_people(ws, name)
         if len(hits) == 1:

@@ -161,3 +161,93 @@ def test_find_person_answers_a_pronoun_plainly(world):
 def test_saving_a_pronoun_is_refused_with_a_reason(world):
     assert nicknames.remember("them", "Dana Northwind") == "pronoun"
     assert nicknames.load() == {}
+
+
+# ─── Nicknames pinned to the Slack account itself ────────────────────────
+# Contacts says "Dana Rose Northwind"; her Slack profile says "Dana Northwind". The name
+# alone can't tie them together, so the guard refused. A pin to her Slack id does.
+
+DANA_ID = "U0DANA001"
+
+
+def test_a_name_that_differs_from_the_slack_profile_is_refused_without_a_pin(world):
+    _nicks(Danny="Dana Rose Northwind")
+    reply = preview(world, to=DANA_ID, instruction="Slack Danny at Northwind the estimate", said_as="Danny")
+    assert reply["blocked"] and any("Dana Rose Northwind" in r for r in reply["reasons"])
+
+
+def test_a_pinned_nickname_is_checked_by_slack_id_first(world):
+    _nicks(Danny="Dana Rose Northwind")
+    assert nicknames.remember_account("Danny", "slack", "T_NB", DANA_ID) == "saved"
+    reply = preview(world, to=DANA_ID, instruction="Slack Danny at Northwind the estimate", said_as="Danny")
+    assert not reply.get("blocked") and "confirm_with" in reply
+    assert nicknames.lookup("Danny") == "Dana Rose Northwind", "the name stays for mail and texts"
+
+
+def test_a_pin_to_another_account_is_refused_even_when_the_name_matches(world):
+    _nicks(Danny="Dana Northwind")
+    nicknames.remember_account("Danny", "slack", "T_NB", "U0DANA002")
+    reply = preview(world, to=DANA_ID, instruction="Slack Danny at Northwind the estimate", said_as="Danny")
+    assert reply["blocked"] and any("different Slack account" in r for r in reply["reasons"])
+    assert sent(world) == []
+
+
+def test_a_pinned_nickname_finds_the_recipient(world):
+    _nicks(Danny="Dana Rose Northwind")
+    nicknames.remember_account("Danny", "slack", "T_NB", DANA_ID)
+    reply = preview(world, to="Danny", instruction="Slack Danny at Northwind the estimate", said_as="Danny")
+    assert not reply.get("blocked") and reply["to"] == "Dana Northwind"
+
+
+def test_a_pin_counts_only_in_its_own_workspace(world):
+    _nicks(Danny="Dana Rose Northwind")
+    nicknames.remember_account("Danny", "slack", "T_OI", DANA_ID)
+    reply = preview(world, to=DANA_ID, instruction="Slack Danny at Northwind the estimate", said_as="Danny")
+    assert reply["blocked"], "a pin in another workspace says nothing about this one"
+
+
+def test_a_pin_never_skips_any_other_rule(world):
+    _nicks(Danny="Dana Rose Northwind")
+    nicknames.remember_account("Danny", "slack", "T_NB", DANA_ID)
+    reply = preview(world, to=DANA_ID, instruction="Slack Danny the estimate", said_as="Danny",
+                    text="The Oak & Iron numbers are attached")
+    assert reply["blocked"] and any("another workspace" in r for r in reply["reasons"])
+
+
+def test_a_new_nickname_is_pinned_only_after_yes(world):
+    reply = preview(world, to=DANA_ID, instruction="Slack Danny at Northwind the estimate", said_as="Danny")
+    assert nicknames.account("Danny", "slack", "T_NB") is None, "nothing is pinned from a preview alone"
+    done = _confirm(world, reply)
+    assert nicknames.account("Danny", "slack", "T_NB") == DANA_ID and "pinned" in done["nickname_account"]
+    assert nicknames.lookup("Danny") == "Dana Northwind"
+
+
+def test_a_known_nickname_gets_pinned_on_the_next_yes(world):
+    _nicks(Danny="Dana Northwind")
+    reply = preview(world, to=DANA_ID, instruction="Slack Danny at Northwind the estimate", said_as="Danny")
+    _confirm(world, reply)
+    assert nicknames.account("Danny", "slack", "T_NB") == DANA_ID
+
+
+def test_pins_hold_ids_only_and_are_never_overwritten(world):
+    assert nicknames.remember_account("Danny", "slack", "T_NB", DANA_ID) == "saved"
+    assert nicknames.remember_account("danny", "slack", "T_NB", DANA_ID) == "known"
+    assert nicknames.remember_account("Danny", "slack", "T_NB", "U0NICO001") == "conflict"
+    assert nicknames.remember_account("Danny", "slack", "T_NB", "dana@example.com") == "conflict"
+    assert nicknames.remember_account("her", "slack", "T_NB", DANA_ID) == "pronoun"
+    assert nicknames.account("Danny", "slack", "T_NB") == DANA_ID
+
+
+def test_saving_a_name_keeps_the_pins(world):
+    nicknames.remember_account("Danny", "slack", "T_NB", DANA_ID)
+    assert nicknames.remember("Nic", "Nico Reyes") == "saved"
+    assert nicknames.account("Danny", "slack", "T_NB") == DANA_ID
+    assert nicknames.load() == {"nic": "Nico Reyes"}, "pins never show up as names"
+
+
+def test_find_person_finds_a_pinned_account(world):
+    _nicks(Danny="Dana Rose Northwind")
+    nicknames.remember_account("Danny", "slack", "T_NB", DANA_ID)
+    cfg, pool, _ = world
+    found = server._find_person(cfg, pool, "Danny")
+    assert [m["id"] for m in found["matches"] if m["client_code"] == "NB"] == [DANA_ID]

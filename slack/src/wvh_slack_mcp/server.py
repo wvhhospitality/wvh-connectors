@@ -370,7 +370,10 @@ def _find_person(cfg: Config, pool: WorkspacePool, name: str) -> dict[str, Any]:
     for ws in cfg.enabled:
         try:
             seen: set[str] = set()
-            found = [p for q in queries for p in pool.find_people(ws, q) if not (p["id"] in seen or seen.add(p["id"]))]
+            pinned = nicknames.account(name, "slack", ws.team_id) if ws.team_id else None
+            by_id = [m for m in pool._load_members(ws) if m["id"] == pinned] if pinned else []
+            found = [p for p in by_id + [p for q in queries for p in pool.find_people(ws, q)]
+                     if not (p["id"] in seen or seen.add(p["id"]))]
             for person in found:
                 matches.append(
                     {

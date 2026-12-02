@@ -435,6 +435,7 @@ def prepare(cfg: Config, pool: WorkspacePool, tickets: Tickets, tool: str, raw: 
         ws=ws, others=others, instruction=instruction, target=target, texts=texts,
         said_as=said_as, continuing=_continuing(cfg, ws, target), nicknames=nicknames.load(),
         shown_before=_shown(ws.client_code, target, _content(args, spec)), read_texts=_read_texts(),
+        pinned=nicknames.accounts("slack", ws.team_id),
     )
     if tool == "upload_file":
         found.flags.append(f"The filter can't read inside {args['_filename']}. Confirm it's the right file.")
@@ -464,7 +465,7 @@ def prepare(cfg: Config, pool: WorkspacePool, tickets: Tickets, tool: str, raw: 
 
     ticket = tickets.issue(
         Pending(tool, ws.client_code, live["team_id"], args, target, instruction, found.read_back, time.monotonic(),
-                remember=found.remember)
+                remember=found.remember, pin=found.pin)
     )
     confirm_with: dict[str, Any] = {"ticket": ticket, "expect_realm": company}
     if found.read_back:
@@ -534,4 +535,9 @@ def confirm(
             "conflict": f"{nick} already means someone else, so it wasn't saved. Edit nicknames.yaml to change it.",
             "pronoun": nicknames.pronoun_note(nick),
         }[status]
+    if pending.pin:
+        nick, user_id = pending.pin
+        if nicknames.remember_account(nick, "slack", pending.team_id, user_id) == "saved":
+            reply["nickname_account"] = (f"{nick} is now pinned to this Slack account in {live['team']}, "
+                                         "so a renamed profile can't break it.")
     return reply
