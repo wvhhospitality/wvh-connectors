@@ -36,7 +36,8 @@ log = logging.getLogger("wvh_slack_mcp")
 
 SERVER_NAME = "wvh-slack-mcp"
 def _writes_switch() -> bool:
-    """On unless this Mac turns it off. A Mac running scheduled jobs sets `sending: off`."""
+    """On unless this Mac turns it off with `sending: off`. A Mac that also runs scheduled jobs
+    can keep posting and set `always_read_back: true` instead (writes.always_read_back)."""
     if os.environ.get("WVH_SLACK_ALLOW_WRITES", "").strip() in ("0", "false", "off", "no"):
         return False
     try:

@@ -1,3 +1,3 @@
 """WvH Slack MCP: one Claude connector for every Slack workspace a person belongs to."""
 
-__version__ = "0.5.1"
+__version__ = "0.5.2"

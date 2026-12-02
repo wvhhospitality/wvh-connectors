@@ -95,10 +95,12 @@ def test_sending_switch(world, value, expected):
     assert config.load_config().sending is expected
 
 
-def test_clients_scope_turns_sending_off(world):
+def test_clients_scope_keeps_sending_to_the_list(world):
     world.write_settings({"scope": "clients"})
     cfg = config.load_config()
-    assert cfg.clients_only and not cfg.can_send
+    assert cfg.clients_only and cfg.can_send and not cfg.always_read_back
+    world.write_settings({"scope": "clients", "always_read_back": True})
+    assert config.load_config().always_read_back
 
 
 def test_name_only_entries_holds_opt_outs_and_owner_numbers(world):

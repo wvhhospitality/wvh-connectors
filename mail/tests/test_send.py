@@ -458,3 +458,12 @@ def test_an_old_pronoun_row_never_points_mail_at_someone(ready, nicknames_file):
     nicknames_file.write_text("nicknames:\n  her: Nico Reyes\n")
     out = send(to="dana@example.org", said_as="her", instruction="email her the deck")
     assert not out.get("blocked") and not any("Nico Reyes" in f for f in out["flags"])
+
+
+def test_always_read_back_asks_for_the_owners_yes_every_time(ready, fake_smtp):
+    write_settings(TWO_MAILBOXES + "always_read_back: true\n")
+    out = send(to="dana@example.org", instruction="email Dana the deck")
+    assert not out.get("blocked") and out["read_back_required"]
+    assert any("runs scheduled jobs" in f for f in out["flags"])
+    missing = call("confirm_send", {"ticket": out["confirm_with"]["ticket"], "expect_account": "robin@example.com"})
+    assert missing["error"] == "refused" and "needs reading back" in missing["detail"]

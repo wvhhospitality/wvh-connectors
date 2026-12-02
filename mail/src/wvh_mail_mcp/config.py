@@ -184,6 +184,7 @@ class Config:
     sending: bool = True          # this Mac may send (each send still needs the owner's yes)
     drafts: bool = True           # this Mac may save drafts and remove its own
     remote_drafts: bool = False   # the read-only remote may save drafts (never send)
+    always_read_back: bool = False  # a Mac that also runs scheduled jobs: every send waits for the owner's own yes
     remote_port: int = DEFAULT_REMOTE_PORT
     internal_domains: tuple[str, ...] = ()
     identities: tuple[Identity, ...] = ()
@@ -380,6 +381,7 @@ def load_config(path: Path | None = None, install: str | None = None) -> Config:
         sending=_env_switch("WVH_MAIL_SENDING", _switch(raw.get("sending"), True)),
         drafts=_env_switch("WVH_MAIL_DRAFTS", _switch(raw.get("drafts"), True)),
         remote_drafts=_env_switch("WVH_MAIL_REMOTE_DRAFTS", _switch(raw.get("remote_drafts"), False)),
+        always_read_back=_switch(raw.get("always_read_back"), False),
         remote_port=_int(os.environ.get("WVH_MAIL_REMOTE_PORT") or raw.get("remote_port"), DEFAULT_REMOTE_PORT, "remote_port", cfg_path),
         internal_domains=internal,
         identities=identities,

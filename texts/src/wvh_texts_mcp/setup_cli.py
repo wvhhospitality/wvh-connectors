@@ -450,7 +450,7 @@ def cmd_scope(install: str, scope: str) -> int:
     data["scope"] = scope
     write_settings(path, data)
     if scope == "clients":
-        print("Scope is clients only: every tool reaches the list only, and sending is off. Restart Claude to load it.")
+        print("Scope is clients only: every tool reaches the list only, sending included. Restart Claude to load it.")
     else:
         print("Scope is all: Claude reads who you name; sweeps reach the list. Restart Claude to load it.")
     return 0

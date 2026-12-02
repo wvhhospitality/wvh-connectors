@@ -799,6 +799,8 @@ async def _preview(tool: str, acct: Account, msg, args: dict, attached: list[dic
         read_texts=state.memory.read_texts(),
         known_elsewhere=elsewhere,
     )
+    if cfg.always_read_back:
+        found.flags.append(f"This Mac also runs scheduled jobs, so every send here waits for {cfg.owner_name}'s own yes.")
     summary = _summary(cfg, acct, msg, attached, identity, signature)
     base = {"preview": True, "nothing_sent": True, "tool": tool, **summary}
     if found.blocks:

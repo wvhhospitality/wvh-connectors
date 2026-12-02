@@ -54,8 +54,8 @@ def data_notice(owner: str) -> str:
 
 def instructions(owner: str, can_send: bool, clients_only: bool) -> str:
     reach = (
-        f"Every tool here reaches only the people and group chats on {owner}'s list. Anyone else is out of "
-        "reach from here: say so, and don't guess who they are."
+        f"Every tool here reaches only the people and group chats on {owner}'s list, sending included. "
+        "Anyone else is out of reach from here: say so, and don't guess who they are."
         if clients_only
         else (
             f"Read the person or group chat {owner} names, when {owner} asks. Sweeps (whats_new, and "
@@ -799,6 +799,8 @@ def _send_text(s: Session, args: dict[str, Any]) -> dict[str, Any]:
         nickname_means=s.directory.nickname_target, also_could_be=also,
         shown_before=shown_before, read=sending.read_texts(),
     )
+    if s.config.always_read_back:
+        finding.flags.append(f"This Mac also runs scheduled jobs, so every text here waits for {s.owner}'s own yes.")
     base = {"dry_run": True, "nothing_sent": True, "to": target.name, "reached_at": target.reached_at}
     if finding.blocks:
         sending.audit(s.config, "refused", key=target.key, to=target.name, instruction=instruction, reason=finding.blocks)

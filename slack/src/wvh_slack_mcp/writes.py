@@ -20,7 +20,7 @@ from typing import Any, Callable
 from slack_sdk.errors import SlackApiError
 
 from . import nicknames
-from .config import Config, Workspace, owner_name, resolve_config_path
+from .config import Config, Workspace, owner_name, resolve_config_path, settings
 from .discretion import Pending, Target, Tickets, normalize, review
 from .slack_client import SlackError, WorkspacePool, _friendly
 
@@ -398,6 +398,12 @@ def _context(pool: WorkspacePool, ws: Workspace, target: Target | None) -> list[
     return [{"from": m.get("user"), "when": m.get("time"), "text": (m.get("text") or "")[:160]} for m in recent]
 
 
+def always_read_back(cfg: Config) -> bool:
+    """A Mac that also runs scheduled jobs sets `always_read_back: true`: every write waits for the owner's own yes."""
+    value = settings(cfg.source_path).get("always_read_back", False)
+    return str(value).strip().lower() in ("true", "on", "yes", "1")
+
+
 def prepare(cfg: Config, pool: WorkspacePool, tickets: Tickets, tool: str, raw: dict) -> dict:
     """Preview only. Nothing here touches Slack except to read."""
     spec = SPECS[tool]
@@ -432,6 +438,8 @@ def prepare(cfg: Config, pool: WorkspacePool, tickets: Tickets, tool: str, raw: 
     )
     if tool == "upload_file":
         found.flags.append(f"The filter can't read inside {args['_filename']}. Confirm it's the right file.")
+    if always_read_back(cfg):
+        found.flags.append(f"This Mac also runs scheduled jobs, so every post here waits for {owner_name()}'s own yes.")
 
     company = live["team"]
     base = {

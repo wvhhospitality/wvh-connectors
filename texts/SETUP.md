@@ -202,6 +202,8 @@ If you keep notes or memory for this person, save one line: use the tools named 
 
 The send tools disappear after the next Claude restart. `sending on` brings them back.
 
+A Mac that also runs scheduled jobs can keep sending and add `always_read_back: true` to its `people.yaml`: every text there is read back and waits for the owner's own yes.
+
 ## Updating later
 
 When the person says "update my texts connector":

@@ -106,7 +106,7 @@ When you leave a workspace, run `disconnect` first. If you forget, the login sim
 
 - The workspace is checked live with Slack at the preview and again at the confirm.
 - A confirmation works once, for the exact action you saw, and expires in 10 minutes.
-- Posting is on out of the box, and its tools appear once a workspace is connected. To make an install read-only, start it with `WVH_SLACK_ALLOW_WRITES=0`, or put `sending: off` in `workspaces.yaml` (do that on any Mac that runs scheduled jobs).
+- Posting is on out of the box, and its tools appear once a workspace is connected. To make an install read-only, start it with `WVH_SLACK_ALLOW_WRITES=0`, or put `sending: off` in `workspaces.yaml`. A Mac that also runs scheduled jobs can keep posting and add `always_read_back: true` instead: every post there then waits for the owner's own yes.
 - Reading never joins a channel, because joining would post a visible notice.
 
 We also recommend setting Claude to ask for your approval every time the confirm tool is used. `--ask confirm_write` above does this.

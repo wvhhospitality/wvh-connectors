@@ -161,7 +161,7 @@ def test_a_broken_settings_file_is_left_alone(world, capsys):
 def test_sending_and_scope_switches(allowed, capsys):
     assert run("sending", "off") == 0 and load_config().can_send is False
     assert run("sending", "on") == 0 and load_config().can_send is True
-    assert run("scope", "clients") == 0 and load_config().clients_only and not load_config().can_send
+    assert run("scope", "clients") == 0 and load_config().clients_only and load_config().can_send
     assert run("scope", "all") == 0 and load_config().scope == "all"
 
 

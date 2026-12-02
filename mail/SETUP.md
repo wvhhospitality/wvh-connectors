@@ -114,7 +114,7 @@ python3 ~/wvh-connectors/tools/claude_register.py add --name robin-mail --comman
 
 The name after `--name` and the one after `WVH_MAIL_INSTALL=` must be the same install name. `--ask confirm_send` makes Claude Code ask them before every send as well. Do not edit Claude's settings files by hand.
 
-Sending is on out of the box. If this Mac runs scheduled jobs with nobody there to say yes, turn sending off on it: `wvh-mail-setup --install robin-mail sending off`.
+Sending is on out of the box. If this Mac also runs scheduled jobs with nobody there to say yes, either turn sending off on it (`wvh-mail-setup --install robin-mail sending off`) or add `always_read_back: true` to its `accounts.yaml`, so every send there waits for the owner's own yes.
 
 **Why it may wait.** The Claude desktop app keeps its settings in memory and writes them back while it runs and when it quits, so a change made while it is open is quietly undone. If Claude is open (it is, if you are running inside it), the command does not change anything yet. It waits in the background, makes the change the moment Claude closes, and opens Claude again by itself.
 

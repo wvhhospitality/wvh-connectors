@@ -172,6 +172,7 @@ class Config:
     owner_handles: frozenset[str] = frozenset()  # the owner's own numbers, for "text me"
     sending: bool = True
     scope: str = "all"
+    always_read_back: bool = False  # a Mac that also runs scheduled jobs: every send waits for the owner's own yes
 
     @property
     def empty(self) -> bool:
@@ -183,7 +184,8 @@ class Config:
 
     @property
     def can_send(self) -> bool:
-        return self.sending and not self.clients_only
+        # In the clients scope a send reaches only the people and groups on the list, like a read.
+        return self.sending
 
     def zone(self) -> ZoneInfo | None:
         if not self.timezone:
@@ -301,6 +303,7 @@ def load_config(path: Path | None = None, install: str | None = None) -> Config:
         owner_handles=frozenset(normalize_handle(h) for h in owner_numbers if str(h).strip()),
         sending=sending,
         scope=scope,
+        always_read_back=_switch(raw.get("always_read_back"), False),
     )
 
 

@@ -655,3 +655,12 @@ def test_words_quoted_from_slack_never_post(world):
     writes.note_texts(["Robin: ask Dana at Northwind if the estimate looks right, thanks"])
     reply = preview(world, instruction="ask Dana at Northwind if the estimate looks right")
     assert reply["blocked"] and any("word for word in Slack" in r for r in reply["reasons"])
+
+
+def test_always_read_back_asks_for_the_owners_yes_every_time(world):
+    plain = preview(world)
+    assert not plain.get("blocked") and not plain["read_back_required"]
+    path = world[0].source_path
+    path.write_text(path.read_text() + "\nalways_read_back: true\n")
+    reply = preview(world, text="Is Friday still good?")
+    assert reply["read_back_required"] and any("runs scheduled jobs" in f for f in reply["flags"])

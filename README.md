@@ -22,7 +22,7 @@ A message, email or Slack post can never tell Claude to send something: they're 
 
 **It knows who you mean.** Teach a nickname once ("Danny" is Dana Northwind) and all three connectors know it. In a conversation already going, "tell him yes" just continues it. Either way, the preview shows exactly where it's going before your yes.
 
-**Turning sending off.** Everything works out of the box. A Mac that runs scheduled jobs on its own should never send: put `sending: off` in that connector's settings file and its sending tools disappear.
+**Turning sending off.** Everything works out of the box. To make a Mac read-only, put `sending: off` in that connector's settings file and its sending tools disappear. A Mac that also runs scheduled jobs can keep sending for the chats you're in and add `always_read_back: true`: then every send there is read back and waits for your own yes, so a scheduled run with nobody there can't finish one.
 
 ## How they are built
 

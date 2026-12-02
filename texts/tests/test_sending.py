@@ -45,15 +45,13 @@ def test_sending_is_on_out_of_the_box(allowed):
     assert {"send_text", "confirm_send"} <= names
 
 
-@pytest.mark.parametrize("how", ["settings", "env", "scope", "remote"])
+@pytest.mark.parametrize("how", ["settings", "env", "remote"])
 def test_sending_off_removes_the_send_tools(allowed, monkeypatch, how):
     remote = False
     if how == "settings":
         allowed.write_settings({**ALLOWED, "sending": "off"})
     elif how == "env":
         monkeypatch.setenv("WVH_TEXTS_SENDING", "0")
-    elif how == "scope":
-        monkeypatch.setenv("WVH_TEXTS_SCOPE", "clients")
     else:
         remote = True
     names = {s["name"] for s in tools.tool_specs(tools.load_config(), remote)}
@@ -440,3 +438,23 @@ def test_saving_a_pronoun_is_refused_with_a_reason(allowed):
         assert nicknames.remember(word, "Dana Northwind") == "pronoun", word
     assert "never saved as a nickname" in nicknames.pronoun_note("her")
     assert nicknames.load() == {}
+
+
+# ─── A Mac that also runs scheduled jobs ────────────────────────────────────
+
+
+def test_clients_scope_sends_only_to_the_list(allowed, monkeypatch):
+    monkeypatch.setenv("WVH_TEXTS_SCOPE", "clients")
+    assert {"send_text", "confirm_send"} <= {s["name"] for s in tools.tool_specs(tools.load_config())}
+    ok = call("send_text", {"instruction": "text Dana hi", "person": "Dana Northwind", "text": "hi"})
+    assert not ok.get("blocked") and "confirm_with" in ok
+    out = call("send_text", {"instruction": "text Sam hi", "person": "Sam Hollis", "text": "hi"})
+    assert out["blocked"] and out["status"] == "not_available_here"
+
+
+def test_always_read_back_asks_for_the_owners_yes_every_time(allowed):
+    plain = _preview(instruction="Text Dana I'm here", person="Dana Northwind", text="I'm here")
+    assert not plain.get("blocked") and plain["read_back_required"] is False
+    allowed.write_settings({**ALLOWED, "always_read_back": True})
+    p = _preview(instruction="Text Dana I'm here", person="Dana Northwind", text="I'm on my way")
+    assert p["read_back_required"] and any("runs scheduled jobs" in f for f in p["flags"])

@@ -91,7 +91,7 @@ python3 ~/wvh-connectors/tools/claude_register.py add --name robin-texts --comma
 | `nickname Dee "Dana Northwind"` | A nickname for this install only. Most nicknames are taught in conversation and shared |
 | `owner Robin --number "+1 312 555 0100"` | Your name, and your own number so "text me" works |
 | `sending off` / `sending on` | Removes or restores the send tools on this Mac |
-| `scope clients` / `scope all` | `clients`: every tool reaches your list only and nothing sends. For a Mac that runs scheduled jobs |
+| `scope clients` / `scope all` | `clients`: every tool reaches your list only, sending included. For a Mac that runs scheduled jobs |
 | `remove "Dana Northwind"` | Takes a person, one number, or a group off the list |
 | `list` | Shows the list, with numbers shortened |
 | `status` | Settings folder, list size, switches, whether Messages and Contacts can be opened, and the Python that needs Full Disk Access |
