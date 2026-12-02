@@ -139,7 +139,9 @@ Slack describes apps like this one, which are not listed in its marketplace, as 
 
 Most people need none of this.
 
-- `wvh-slack-remote` is a read-only version for an always-on Mac. It offers no posting tools at all, it only reaches the workspaces named in `WVH_SLACK_REMOTE_REALMS`, and it saves no files. It listens on this Mac only (127.0.0.1). Reaching it from elsewhere is up to you and should sit behind its own sign-in.
+- `wvh-slack-remote` is a version for an always-on Mac, to reach from a phone or a cloud session. It only reaches the workspaces named in `WVH_SLACK_REMOTE_REALMS`, and it saves no files. It listens on this Mac only (127.0.0.1). Reaching it from elsewhere is up to you and should sit behind its own sign-in.
+  - It reads only, unless you also set `WVH_SLACK_REMOTE_WRITES=1` for it and sending is on in `workspaces.yaml`. Then the message tools appear (never `upload_file` or `connect_workspace`). Every post through it is still a preview first, is checked against the live workspace it names, and waits for the owner's own yes in the conversation, whatever `always_read_back` says.
+- `always_tag: true` in `workspaces.yaml` makes every message tag the person it's for, because Slack only notifies people who are tagged. A direct message gets the person's tag added in front, shown in the preview. A channel post with nobody tagged comes back blocked, with how to tag.
 - `wvh-slack-connect sync <codes>` copies logins from the Mac you sit at to that second Mac, over SSH, without a login ever touching a command line or a file. It needs a `second_mac:` block in your settings; the example file shows it.
 
 ## Updating

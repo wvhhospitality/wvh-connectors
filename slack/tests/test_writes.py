@@ -664,3 +664,70 @@ def test_always_read_back_asks_for_the_owners_yes_every_time(world):
     path.write_text(path.read_text() + "\nalways_read_back: true\n")
     reply = preview(world, text="Is Friday still good?")
     assert reply["read_back_required"] and any("runs scheduled jobs" in f for f in reply["flags"])
+
+
+# ─── The door: every post waits for the owner's yes ──────────────────────
+
+
+def test_the_door_reads_back_every_post(world, monkeypatch):
+    monkeypatch.setattr(writes, "FORCE_READ_BACK", True)
+    reply = preview(world)
+    assert reply["read_back_required"] and any("away from" in f for f in reply["flags"])
+    assert "owner_reply" in reply["confirm_with"]
+    assert sent(world) == []
+
+
+# ─── Tag the person (always_tag) ──────────────────────────────────────────
+
+
+def _always_tag(world):
+    path = world[0].source_path
+    path.write_text(path.read_text() + "\nalways_tag: true\n")
+
+
+def test_a_direct_message_gets_the_persons_tag_in_front(world):
+    _always_tag(world)
+    reply = preview(world)
+    assert reply["content"].startswith("<@U0DANA001> Does the estimate look right?")
+    assert "U0DANA001" in reply["tagged"]
+    cfg, pool, tickets = world
+    writes.confirm(cfg, pool, tickets, **reply["confirm_with"])
+    assert pool._user_clients["NB"].writes[0][1]["markdown_text"].startswith("<@U0DANA001> Does")
+
+
+def test_a_tag_already_there_isnt_doubled(world):
+    _always_tag(world)
+    reply = preview(world, text="<@U0DANA001> does the estimate look right?")
+    assert reply["content"].count("<@U0DANA001>") == 1 and "tagged" not in reply
+
+
+def test_a_scheduled_message_gets_the_tag_too(world):
+    _always_tag(world)
+    reply = preview(world, "schedule_message", post_at=int(time.time()) + 3600)
+    assert reply["content"].startswith("<@U0DANA001> ")
+
+
+def test_a_channel_post_with_nobody_tagged_is_blocked(world):
+    instruction = "Tell Northwind #ops the crew is set for Friday"
+    assert not preview(world, to="#ops", text="The crew is set for Friday.", instruction=instruction).get("blocked")
+    _always_tag(world)
+    reply = preview(world, to="#ops", text="The crew is set for Friday.", instruction=instruction)
+    assert reply["blocked"] and any("Nobody is tagged" in r for r in reply["reasons"])
+    tagged = preview(world, to="#ops", text="<@U0DANA001> the crew is set for Friday.", instruction=instruction)
+    assert not tagged.get("blocked")
+    assert sent(world) == []
+
+
+@pytest.mark.parametrize("text", ["<@U0DANA001> hi", "<@W0DANA001|dana> hi", "<!here> hi", "<!subteam^S0CREW01|crew> hi"])
+def test_what_counts_as_a_tag(text):
+    assert writes.MENTION.search(text)
+
+
+@pytest.mark.parametrize("text", ["Dana, hi", "@Dana hi", "<#C123456789> hi", "<https://x.example|link>"])
+def test_what_doesnt(text):
+    assert not writes.MENTION.search(text)
+
+
+def test_without_the_setting_nothing_is_added(world):
+    reply = preview(world)
+    assert reply["content"].startswith("Does the estimate") and "tagged" not in reply

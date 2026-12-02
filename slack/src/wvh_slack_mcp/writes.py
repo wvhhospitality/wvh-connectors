@@ -398,10 +398,47 @@ def _context(pool: WorkspacePool, ws: Workspace, target: Target | None) -> list[
     return [{"from": m.get("user"), "when": m.get("time"), "text": (m.get("text") or "")[:160]} for m in recent]
 
 
-def always_read_back(cfg: Config) -> bool:
-    """A Mac that also runs scheduled jobs sets `always_read_back: true`: every write waits for the owner's own yes."""
-    value = settings(cfg.source_path).get("always_read_back", False)
+# Set by the door (remote.py) when it is allowed to write: every post through it is read back.
+FORCE_READ_BACK = False
+
+# A real Slack tag: a person (<@U…>), a user group, or @here / @channel / @everyone.
+MENTION = re.compile(r"<@[UW][A-Z0-9]+(?:\|[^>]*)?>|<!(?:here|channel|everyone)(?:\|[^>]*)?>|<!subteam\^[A-Z0-9]+(?:\|[^>]*)?>")
+TAGGED_TOOLS = ("send_message", "schedule_message")
+
+
+def _on(value: Any) -> bool:
     return str(value).strip().lower() in ("true", "on", "yes", "1")
+
+
+def always_read_back(cfg: Config) -> bool:
+    """A Mac that also runs scheduled jobs sets `always_read_back: true`: every write waits for the owner's own yes.
+    The door forces it on, whatever the settings file says."""
+    return FORCE_READ_BACK or _on(settings(cfg.source_path).get("always_read_back", False))
+
+
+def always_tag(cfg: Config) -> bool:
+    """`always_tag: true`: every message tags the person it's for, because Slack only notifies people who are tagged.
+    A direct message gets the person's tag added in front; a channel post with nobody tagged is refused."""
+    return _on(settings(cfg.source_path).get("always_tag", False))
+
+
+def _tag(tool: str, args: dict, target: Target | None) -> tuple[str | None, str | None]:
+    """Returns (tag added, reason to refuse). Only messages are tagged; reactions, canvases and lists aren't."""
+    if tool not in TAGGED_TOOLS or target is None or target.to_self:
+        return None, None
+    text = str(args.get("text") or "")
+    if target.kind == "person":
+        tag = f"<@{target.id}>"
+        if tag in text:
+            return None, None
+        args["text"] = f"{tag} {text}"
+        return tag, None
+    if MENTION.search(text):
+        return None, None
+    return None, (
+        f"Nobody is tagged, so nobody gets a notification. Put the person it's for at the front as "
+        f"<@their Slack id> (find_person gives the id), or <!here> for everyone in {target.label}, and preview again."
+    )
 
 
 def prepare(cfg: Config, pool: WorkspacePool, tickets: Tickets, tool: str, raw: dict) -> dict:
@@ -429,6 +466,8 @@ def prepare(cfg: Config, pool: WorkspacePool, tickets: Tickets, tool: str, raw: 
         _audit(cfg, "refused", tool=tool, client_code=ws.client_code, instruction=instruction, reason=str(exc))
         raise
 
+    tagged, untagged = _tag(tool, args, target) if always_tag(cfg) else (None, None)
+
     others = [w for w in cfg.workspaces if w.client_code != ws.client_code]
     texts = [str(args[k]) for k in spec.text_keys if args.get(k)]
     found = review(
@@ -439,7 +478,11 @@ def prepare(cfg: Config, pool: WorkspacePool, tickets: Tickets, tool: str, raw: 
     )
     if tool == "upload_file":
         found.flags.append(f"The filter can't read inside {args['_filename']}. Confirm it's the right file.")
-    if always_read_back(cfg):
+    if untagged:
+        found.blocks.append(untagged)
+    if FORCE_READ_BACK:
+        found.flags.append(f"This came in away from {owner_name()}'s Mac, so every post waits for {owner_name()}'s own yes.")
+    elif always_read_back(cfg):
         found.flags.append(f"This Mac also runs scheduled jobs, so every post here waits for {owner_name()}'s own yes.")
 
     company = live["team"]
@@ -477,6 +520,7 @@ def prepare(cfg: Config, pool: WorkspacePool, tickets: Tickets, tool: str, raw: 
         "flags": found.flags,
         "read_back_required": found.read_back,
         **({"understood": found.understood} if found.understood else {}),
+        **({"tagged": f"Added {tagged} in front so {base['to']} gets a notification."} if tagged else {}),
         "say_this": f"{spec.verb} to {base['to']} in {company}.",
         "confirm_with": confirm_with,
     }

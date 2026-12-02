@@ -78,6 +78,11 @@ work out who from what you know, put the real person in `to`, and pass {OWNER}'s
 and texts. "Her", "him" and "them" are never nicknames: work out who, put them in `to`,
 and pass the word as `said_as`; the preview reads back who it goes to. Follow-ups: in a conversation already going ("tell him yes"), preview to the
 same place; the connector recognizes the conversation and asks for a read-back.
+
+Tag the person: Slack only notifies people who are tagged, so a message names the person
+it is for as <@their id> (find_person gives the id), at the front. A channel post tags
+everyone it asks something of. Where the settings say always_tag, a direct message gets
+the tag added for you, and a channel post with nobody tagged comes back blocked.
 """
 
 # Slack calls are blocking; run them off the event loop.
@@ -90,6 +95,7 @@ class _State:
         self._pool: WorkspacePool | None = None
         self.tickets = Tickets()
         self.only: set[str] | None = None  # remote mode: the only realms that exist
+        self.door_writes = False  # remote mode: the door may preview and post (remote.py turns it on)
 
     @property
     def config(self) -> Config:
@@ -286,6 +292,8 @@ TOOLS: list[Tool] = READ_TOOLS + (WRITE_TOOL_DEFS + [CONFIRM_TOOL] if WRITES_ENA
 
 # Over the door: reads only, and never the tool that opens a browser on this machine.
 REMOTE_TOOL_NAMES = frozenset(t.name for t in READ_TOOLS) - {"connect_workspace"}
+# What the door may write with, once it's allowed to: never upload_file (it reads a file on this Mac).
+DOOR_WRITE_NAMES = frozenset(t.name for t in WRITE_TOOL_DEFS) - {"upload_file"}
 
 
 def _list_workspaces(cfg: Config, pool: WorkspacePool, probe: bool, detect: bool = True) -> dict[str, Any]:
@@ -459,8 +467,12 @@ def _read_tool(pool: WorkspacePool, ws: Workspace, name: str, args: dict[str, An
 
 def _dispatch(name: str, args: dict[str, Any]) -> Any:
     remote = state.only is not None
+    door_writes = remote and state.door_writes
     if remote and name not in REMOTE_TOOL_NAMES:
-        raise SlackError("This connection only reads Slack. Nothing was changed.")
+        if not (door_writes and (name in DOOR_WRITE_NAMES or name == "confirm_write")):
+            if door_writes and name == "upload_file":
+                raise SlackError("Files can't be posted from here, only from the main Mac. Nothing was sent.")
+            raise SlackError("This connection only reads Slack. Nothing was changed.")
 
     cfg = state.config
     pool = state.pool
@@ -487,9 +499,10 @@ def _dispatch(name: str, args: dict[str, Any]) -> Any:
     ws = cfg.find(args["workspace"])
     pool.verify_realm(ws)  # the login must answer for this workspace, or nothing comes back
     result = _read_tool(pool, ws, name, args, save_files=not remote)
-    if not remote and not isinstance(result, FileReply):
+    watching = not remote or door_writes  # a place that can post keeps the same memory of what it read
+    if watching and not isinstance(result, FileReply):
         writes.note_texts(_texts_in(result))  # to spot an instruction quoted from what was read
-    if name in ("read_channel", "read_thread") and not remote:
+    if name in ("read_channel", "read_thread") and watching:
         try:
             channel_id = pool.resolve_target(ws, args["channel"]).id
         except Exception:

@@ -1,5 +1,6 @@
 """Slack over the door. Real HTTP on localhost, Slack and the Keychain faked."""
 
+import contextlib
 import json
 import socket
 import threading
@@ -9,9 +10,9 @@ import httpx
 import pytest
 import uvicorn
 
-from wvh_slack_mcp import remote, server, slack_client, sync
+from wvh_slack_mcp import remote, server, slack_client, sync, writes
 from wvh_slack_mcp.config import Config, ConfigError, Workspace
-from wvh_slack_mcp.server import REMOTE_TOOL_NAMES, _dispatch, state
+from wvh_slack_mcp.server import DOOR_WRITE_NAMES, REMOTE_TOOL_NAMES, _dispatch, state
 from wvh_slack_mcp.slack_client import FileReply, SlackError, WorkspacePool
 
 REGISTRY = """
@@ -63,6 +64,7 @@ def realms(tmp_path, monkeypatch):
     state._pool = pool
     yield pool
     state._config, state._pool, state.only = None, None, None
+    state.door_writes, writes.FORCE_READ_BACK = False, False
 
 
 def test_empty_setting_means_no_realms(monkeypatch):
@@ -127,13 +129,13 @@ def test_read_file_without_save_writes_nothing(tmp_path, monkeypatch):
     assert not (tmp_path / "downloads").exists()
 
 
-@pytest.fixture
-def http_server(realms):
+@contextlib.contextmanager
+def _serving(pool):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     app = remote.build_app(port)
-    state._pool = realms
+    state._pool = pool
     instance = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
     thread = threading.Thread(target=instance.run, daemon=True)
     thread.start()
@@ -142,6 +144,12 @@ def http_server(realms):
     yield f"http://127.0.0.1:{port}/mcp/"
     instance.should_exit = True
     thread.join(5)
+
+
+@pytest.fixture
+def http_server(realms):
+    with _serving(realms) as url:
+        yield url
 
 
 HEADERS = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
@@ -328,3 +336,82 @@ def test_stdio_mode_uses_the_same_restrictions(realms):
     names = {t.name for t in result.root.tools}
     assert names == set(REMOTE_TOOL_NAMES)
     assert "connect_workspace" not in names and "send_message" not in names
+
+
+# ── Posting through the door (off unless both switches are on) ───────────
+
+
+@pytest.fixture
+def door(realms, monkeypatch):
+    monkeypatch.setattr(server, "WRITES_ENABLED", True)
+    monkeypatch.setenv("WVH_SLACK_REMOTE_WRITES", "1")
+    remote.restricted_server()
+    return realms
+
+
+def test_door_writes_are_off_unless_asked_for(monkeypatch):
+    monkeypatch.setattr(server, "WRITES_ENABLED", True)
+    monkeypatch.delenv("WVH_SLACK_REMOTE_WRITES", raising=False)
+    assert not remote.door_writes()
+    monkeypatch.setenv("WVH_SLACK_REMOTE_WRITES", "0")
+    assert not remote.door_writes()
+
+
+def test_door_writes_need_sending_on_too(monkeypatch):
+    monkeypatch.setattr(server, "WRITES_ENABLED", False)
+    monkeypatch.setenv("WVH_SLACK_REMOTE_WRITES", "1")
+    assert not remote.door_writes()
+    assert {t.name for t in remote.remote_tools()} == set(REMOTE_TOOL_NAMES)
+
+
+def test_door_lists_the_message_tools_but_never_upload_or_connect(door):
+    names = {t.name for t in remote.remote_tools()}
+    assert {"send_message", "confirm_write"} <= names
+    assert "upload_file" not in names and "connect_workspace" not in names
+    assert names - set(REMOTE_TOOL_NAMES) == set(DOOR_WRITE_NAMES) | {"confirm_write"}
+
+
+@pytest.mark.parametrize("ref", ["JNV", "Juniper & Vine", "CPK", "Copper Kettle"])
+def test_door_posts_only_to_the_named_realms(door, ref):
+    with pytest.raises(ConfigError):
+        _dispatch("send_message", {"workspace": ref, "to": "Nico", "text": "hi", "instruction": "Ask Nico"})
+
+
+def test_door_previews_and_confirms_through_the_one_guard(door, monkeypatch):
+    calls = []
+    monkeypatch.setattr(writes, "prepare", lambda cfg, pool, t, name, args: calls.append(name) or {"dry_run": True})
+    monkeypatch.setattr(writes, "confirm", lambda cfg, pool, t, ticket, realm, reply: calls.append((ticket, realm, reply)))
+    assert _dispatch("send_message", {"workspace": "TWS", "to": "Nico", "text": "hi"}) == {"dry_run": True}
+    _dispatch("confirm_write", {"ticket": "t", "expect_realm": "Tidewater Studio", "owner_reply": "yes, send it"})
+    assert calls == ["send_message", ("t", "Tidewater Studio", "yes, send it")]
+
+
+def test_door_never_uploads_or_connects(door):
+    with pytest.raises(SlackError, match="Files can't be posted from here"):
+        _dispatch("upload_file", {"workspace": "TWS"})
+    with pytest.raises(SlackError, match="only reads"):
+        _dispatch("connect_workspace", {"workspace": "TWS"})
+
+
+def test_door_reads_back_every_post(door):
+    assert state.door_writes and writes.FORCE_READ_BACK
+    assert writes.always_read_back(state.config)
+
+
+def test_over_real_http_with_door_writes(realms, monkeypatch):
+    monkeypatch.setattr(server, "WRITES_ENABLED", True)
+    monkeypatch.setenv("WVH_SLACK_REMOTE_WRITES", "1")
+    with _serving(realms) as url:
+        init = rpc(url, "initialize", {
+            "protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"},
+        })
+        text = init.json()["result"]["instructions"]
+        assert "read back" in text and "realm check" in text and "Nothing here can post" not in text
+
+        listed = {t["name"] for t in rpc(url, "tools/list").json()["result"]["tools"]}
+        assert {"send_message", "confirm_write"} <= listed and "upload_file" not in listed
+
+        args = {"workspace": "JNV", "to": "Nico", "text": "hi", "instruction": "Ask Nico"}
+        refused = rpc(url, "tools/call", {"name": "send_message", "arguments": args}).json()
+        answer = json.loads(refused["result"]["content"][0]["text"])
+        assert "error" in answer and "dry_run" not in answer and "Juniper" not in answer["error"]
