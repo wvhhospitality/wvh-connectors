@@ -65,6 +65,14 @@ python3 ~/wvh-connectors/tools/claude_register.py add --name robin-mail --comman
 
 **Needs your yes, read back first:** anyone outside your own domains, a nickname used for the first time, a follow-up where no one was named, a plain "send it" with nothing shown first, a file attached, a sensitive subject (payroll, bank details) going to more than two people, an address nothing on your Mac recognizes.
 
+**A mailbox that copies itself.** Some mailboxes are shared: the owner of a business sees everything that arrives in `office@`, but not what is sent from it. Turn on `copy_self_on_send` for that mailbox, and its own address goes on the cc of every new email and reply it sends to anyone outside its own domain, so the sent message arrives in the inbox too.
+
+- It is off for every mailbox until you turn it on, one mailbox at a time.
+- The preview shows it on the cc, and Claude reads it back with everyone else on the email.
+- It is added once, never to a note the mailbox sends only to itself, and never to mail that stays inside its own domain. Another mailbox on this Mac with a different domain counts as outside.
+- It is not someone you named. An email is stopped, or read back, for the same reasons it would be without the copy.
+- Drafts are saved as written. One you send yourself from your mail app carries the copy only if you put it there.
+
 **Also true:** a mailbox sends at most 10 emails in 5 minutes, so a runaway loop stops; a message to more than 20 people is refused; every send, refusal and failure is recorded in your settings folder (the first 200 characters, never the whole email, never a password).
 
 ## How it signs in
@@ -114,6 +122,7 @@ Passwords are not in those folders. They are in the Mac's Keychain, under the in
 | `wvh-mail-setup --install robin-mail password robin@example.com` | Store a new app password for a mailbox |
 | `wvh-mail-setup --install robin-mail remove robin@example.com` | Take a mailbox away and forget its password |
 | `wvh-mail-setup --install robin-mail identity add NAME ...` / `identity list` | Who signs, with which signature |
+| `wvh-mail-setup --install robin-mail copy-self on office@example.com` / `off` | Copy a mailbox on the mail it sends outside its own domain, or stop. Name as many mailboxes as you like. |
 | `wvh-mail-setup --install robin-mail sending off` / `on` | Turn sending off on this Mac entirely, or back on |
 | `wvh-mail-setup --install robin-mail drafts off` / `on` | Turn drafts off on this Mac, or back on |
 | `wvh-mail-setup --install robin-mail import <older accounts.yaml>` | Bring in mailboxes from an older WvH Mail settings file, passwords left where they are |
@@ -124,7 +133,7 @@ Passwords are not in those folders. They are in the Mac's Keychain, under the in
 
 | Tool | What it does |
 |---|---|
-| `list_accounts` | The mailboxes, whether each signs in, who can sign, and whether this Mac sends |
+| `list_accounts` | The mailboxes, whether each signs in, who can sign, which ones copy themselves, and whether this Mac sends |
 | `list_unread` | Recent unread mail, in one mailbox or all of them |
 | `search` | Search one mailbox; Gmail's own search words work (`from:` `newer_than:14d` `has:attachment`), and `folder: sent` searches what you sent |
 | `read_message` | One message in full, with its attachments' names. It stays unread. |

@@ -45,6 +45,12 @@ INSTALL_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 EMAIL = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
 _SIGNATURE_FILE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ -]{0,120}\.html?$")
 
+# Anyone can have an address here, so sharing one of these domains doesn't make two people colleagues.
+_SHARED_DOMAINS = frozenset({
+    "gmail.com", "googlemail.com", "icloud.com", "me.com", "mac.com", "yahoo.com", "outlook.com", "hotmail.com",
+    "live.com", "msn.com", "aol.com", "fastmail.com", "proton.me", "protonmail.com",
+})
+
 # Where a mail server's sending side usually is, by its reading side.
 _SMTP_BY_IMAP = {
     "imap.gmail.com": ("smtp.gmail.com", 465, False),
@@ -136,6 +142,7 @@ class Account:
     save_sent: bool = False       # append a copy to Sent after sending (Gmail does it by itself)
     identity: str | None = None   # who signs mail from this mailbox unless told otherwise
     signature: str | None = None  # a signature file for this mailbox when no identity is named
+    copy_self_on_send: bool = False  # cc this mailbox itself on mail it sends outside its own domain
 
     @property
     def name(self) -> str:
@@ -145,6 +152,14 @@ class Account:
     @property
     def domain(self) -> str:
         return self.email.rsplit("@", 1)[-1]
+
+    def is_outside(self, address: str) -> bool:
+        """Is this address outside the mailbox's own organization? Judged by this mailbox's domain alone:
+        another mailbox set up on the same Mac can belong to someone else entirely."""
+        address = address.strip().lower()
+        if address == self.email:
+            return False
+        return address.rsplit("@", 1)[-1] != self.domain or self.domain in _SHARED_DOMAINS
 
     def describe(self) -> dict:
         d = {"email": self.email}
@@ -310,6 +325,7 @@ def _account(entry: dict, path: Path) -> Account:
         save_sent=_switch(entry.get("save_sent"), not imap_host.lower().endswith("gmail.com")),
         identity=(str(entry["identity"]).strip() or None) if entry.get("identity") else None,
         signature=_signature_name(entry.get("signature"), f"signature for {email}"),
+        copy_self_on_send=_switch(entry.get("copy_self_on_send"), False),
     )
 
 

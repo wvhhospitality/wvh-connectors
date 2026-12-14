@@ -8,7 +8,7 @@ import yaml
 from wvh_mail_mcp import imap_client as mail
 from wvh_mail_mcp import setup_cli
 
-from conftest import settings_folder, write_settings
+from conftest import TWO_MAILBOXES, settings_folder, write_settings
 
 SECRET = "abcd efgh ijkl mnop"  # how Google shows an app password
 STORED = "abcdefghijklmnop"
@@ -263,3 +263,28 @@ def test_the_older_format_is_named_plainly_if_used_directly(home):
     write_settings(OLDER)
     with pytest.raises(_config.ConfigError, match="older WvH Mail format. Convert it once"):
         _config.load_config()
+
+
+# ─── Copying a mailbox on its own mail ───────────────────────────────────────
+
+
+def test_copy_self_is_turned_on_for_the_mailboxes_named_and_off_again(home, capsys):
+    path = write_settings(TWO_MAILBOXES + "always_read_back: true\n")
+    before = settings()
+    assert setup_cli.main(["copy-self", "on", "Robin@Example.com"]) == 0
+    studio, personal = settings()["accounts"]
+    assert studio["copy_self_on_send"] is True and "copy_self_on_send" not in personal
+    assert settings()["always_read_back"] is True, "the other settings stay as they were"
+    assert len(list(path.parent.glob("accounts.yaml.bak-*"))) == 1
+    assert setup_cli.main(["status", "--no-probe"]) == 0
+    (line,) = [row for row in capsys.readouterr().out.splitlines() if row.endswith("copies itself")]
+    assert "robin@example.com" in line
+    assert setup_cli.main(["copy-self", "off", "robin@example.com"]) == 0
+    assert settings() == before
+
+
+def test_copy_self_changes_nothing_when_a_mailbox_is_unknown(home, capsys):
+    path = write_settings(TWO_MAILBOXES)
+    assert setup_cli.main(["copy-self", "on", "robin@example.com", "nobody@example.org"]) == 1
+    assert "nobody@example.org" in capsys.readouterr().out and path.read_text() == TWO_MAILBOXES
+    assert not list(path.parent.glob("accounts.yaml.bak-*"))

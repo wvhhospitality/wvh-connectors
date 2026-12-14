@@ -104,6 +104,16 @@ If they give you an HTML signature file (Gmail: Settings, See all settings, Sign
 
 If they'd rather not, skip this. Mail goes out unsigned, and they can add one any time.
 
+## 5c. A shared mailbox that should see what it sends (optional)
+
+Ask only if one of the addresses is shared, such as `office@` or `admin@`: "Should this mailbox get a copy of what's sent from it to people outside? That way everyone who reads it sees what went out." If yes, run:
+
+```bash
+~/wvh-connectors/mail/.venv/bin/wvh-mail-setup --install robin-mail copy-self on office@example.com
+```
+
+If not, skip this. It is off unless they ask for it, and `copy-self off` undoes it.
+
 ## 6. Tell Claude about the connector
 
 One command registers it with both the Claude desktop app and Claude Code, keeps every other connector exactly as it was, and makes a dated `.bak` copy of each settings file first:
