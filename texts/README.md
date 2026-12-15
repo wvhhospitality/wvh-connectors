@@ -26,7 +26,7 @@ The people on your list don't get a notice from this connector. Whether to tell 
 
 - A Mac signed in to Messages, ideally with Messages in iCloud turned on so the Mac holds your phone's texts too.
 - The Claude desktop app or Claude Code.
-- Python 3.11 or newer, and git.
+- Python 3.14 from python.org (its macOS installer), and git. Other versions are not supported.
 - Two macOS permissions, below: Full Disk Access, and permission to control Messages.
 
 ## Permissions
@@ -61,7 +61,7 @@ git clone https://github.com/wvhhospitality/wvh-connectors.git ~/wvh-connectors
 ```
 
 ```bash
-cd ~/wvh-connectors/texts && python3 -m venv .venv && .venv/bin/pip install -e .
+cd ~/wvh-connectors/texts && python3.14 -m venv .venv && .venv/bin/pip install -e .
 ```
 
 Choose a name for this install, such as `robin-texts`. It is the name you will see in Claude, and it keeps this install's settings apart from any other.

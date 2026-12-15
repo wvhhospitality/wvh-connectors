@@ -23,7 +23,7 @@ Rules for the whole setup:
 Confirm each of these, and stop with a plain explanation if one is missing:
 
 - This is a Mac (`uname` says Darwin).
-- `python3 --version` is 3.11 or newer.
+- `python3.14 --version` says 3.14. Use Python 3.14 from python.org (its macOS installer) and no other version: another version, or a Python from Homebrew, has failed in real installs. If `python3.14` is missing, stop and ask the person to install Python 3.14 from python.org first, then check again in a new Terminal window.
 - `git --version` works.
 - The person uses Messages on this Mac. Ask them to confirm, and say texts from their iPhone appear here only if Messages in iCloud is on (on the iPhone: Settings, their name, iCloud, Messages).
 
@@ -44,7 +44,7 @@ git -C ~/wvh-connectors pull
 Then install it into its own private Python environment:
 
 ```bash
-cd ~/wvh-connectors/texts && python3 -m venv .venv && .venv/bin/pip install -e .
+cd ~/wvh-connectors/texts && python3.14 -m venv .venv && .venv/bin/pip install -e .
 ```
 
 ## 3. Ask three questions

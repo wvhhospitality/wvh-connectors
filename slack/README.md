@@ -10,7 +10,7 @@ If you are in more than one Slack workspace (your own company, a second company,
 
 - A Mac. Logins are kept in the Mac's Keychain, so this does not run on Windows.
 - The Claude desktop app or Claude Code.
-- Python 3.11 or newer, and git.
+- Python 3.14 from python.org (its macOS installer), and git. Other versions are not supported.
 - The Slack desktop app, signed in to your workspaces. That is how the connector finds them.
 
 ## Install
@@ -24,7 +24,7 @@ git clone https://github.com/wvhhospitality/wvh-connectors.git ~/wvh-connectors
 ```
 
 ```bash
-cd ~/wvh-connectors/slack && python3 -m venv .venv && .venv/bin/pip install -e .
+cd ~/wvh-connectors/slack && python3.14 -m venv .venv && .venv/bin/pip install -e .
 ```
 
 ```bash

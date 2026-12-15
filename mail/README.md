@@ -12,7 +12,7 @@ If you have more than one email address (your company's, a second company's, a p
 
 - A Mac. Passwords are kept in the Mac's Keychain, so this does not run on Windows.
 - The Claude desktop app or Claude Code.
-- Python 3.11 or newer, and git.
+- Python 3.14 from python.org (its macOS installer), and git. Other versions are not supported.
 - For each mailbox, an app password. For Gmail and Google Workspace, SETUP.md walks you through making one. It takes about a minute per mailbox.
 
 ## Install
@@ -26,7 +26,7 @@ git clone https://github.com/wvhhospitality/wvh-connectors.git ~/wvh-connectors
 ```
 
 ```bash
-cd ~/wvh-connectors/mail && python3 -m venv .venv && .venv/bin/pip install -e .
+cd ~/wvh-connectors/mail && python3.14 -m venv .venv && .venv/bin/pip install -e .
 ```
 
 Choose a name for this install, such as `robin-mail`. It is the name you will see in Claude, and it keeps this install's settings and passwords apart from any other.
