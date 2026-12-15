@@ -6,7 +6,13 @@ ok while the connector Claude starts is refused. Claude starts the connector thr
 its `disclaimer` helper, which makes Python answer for itself.
 
 `look_as_claude` does the same thing: it starts this Python once more, disclaimed, and
-asks that copy what it can open. It needs nothing from Claude.app. `look` is the plain
+asks that copy what it can open. It needs nothing from Claude.app.
+
+Which program is started first matters: macOS holds that one responsible, even after it
+hands over to Python.app. The connector's entry script names the virtual environment's
+python3.X, and so does `sys.executable` here, so the copy is started through that same
+link and stands under the same identity as the real connector (`config.python_program`).
+Starting Python.app's own binary instead would test a different identity. `look` is the plain
 check inside whatever process calls it.
 
 Only "ok", "blocked", "missing" and a count of cards come back. No message is read.
@@ -22,7 +28,7 @@ import signal
 import sys
 import time
 
-from .config import contacts_root, messages_db
+from .config import contacts_root, messages_db, python_program
 from .db import NoAccess, access
 
 AS_CLAUDE = "as Claude runs it"
@@ -124,6 +130,8 @@ def look_as_claude(timeout: float = 30.0) -> dict | None:
         return None
     if not isinstance(result, dict) or result.get("self") is False:
         return None  # it ran, but still under someone else's permission: not the real test
+    if result.get("program") != str(python_program()):
+        return None  # a different Python answered, so a different identity was tested
     if result.get("messages") not in ("ok", "blocked", "missing") or result.get("contacts") not in ("ok", "blocked"):
         return None
     return result
@@ -132,6 +140,7 @@ def look_as_claude(timeout: float = 30.0) -> dict | None:
 def main() -> int:
     result = look()
     result["self"] = answers_for_itself()
+    result["program"] = str(python_program())
     print(json.dumps(result))
     return 0
 

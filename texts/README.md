@@ -35,18 +35,20 @@ The people on your list don't get a notice from this connector. Whether to tell 
 
 1. Find this Mac's Python (it's printed by the setup command's `status`, too):
    ```bash
-   ~/wvh-connectors/texts/.venv/bin/python -c "import sys,os; print(os.path.join(sys.base_prefix,'Resources','Python.app'))"
+   ~/wvh-connectors/texts/.venv/bin/python -c "import sys,os; print(os.path.realpath(sys.executable))"
    ```
 2. Open **System Settings**, then **Privacy & Security**, then **Full Disk Access**.
-3. Click **+**, press **Command-Shift-G**, paste that path, press Return, click **Open**, and turn on **Python**.
+3. Click **+**, press **Command-Shift-G**, paste that path, press Return, click **Open**, and turn on the new row, named **python3.14** (the number is this Mac's Python version).
 4. Turn on **Claude** too (click **+** and choose Claude in Applications if it isn't listed).
 5. Quit Claude completely and open it again.
 
+That path ends in `bin/python3.14`. It is the program Claude starts first, so it is the one macOS asks about. A switch on **Python** (`Python.app`) does not cover it.
+
 Without it, the connector says plainly that it has no access, and names the exact Python to switch on.
 
-The setup command's `status` tests this the way Claude starts the connector, with Python answering to macOS for itself, and its `Checked:` line says so. If it says `blocked` while Python is switched on, remove the Python row, add it again by that exact path, and quit and reopen Claude.
+The setup command's `status` tests this the way Claude starts the connector, with Python answering to macOS for itself, and its `Checked:` line says so. If it says `blocked` while python3.14 is switched on, remove that row, add it again by that exact path, and quit and reopen Claude.
 
-**Permission to control Messages.** The first time Claude sends a text, macOS asks whether Python (or Claude) may control Messages. Click **OK**. If it was declined: **System Settings**, **Privacy & Security**, **Automation**, find Python or Claude, and turn on **Messages**.
+**Permission to control Messages.** The first time Claude sends a text, macOS asks whether python3.14, Python or Claude may control Messages. Click **OK**. If it was declined: **System Settings**, **Privacy & Security**, **Automation**, find Python or Claude, and turn on **Messages**.
 
 ## Install
 

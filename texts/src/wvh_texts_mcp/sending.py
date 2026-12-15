@@ -37,7 +37,7 @@ from typing import Any, Callable
 
 from . import nicknames as shared_nicknames
 from . import understand
-from .config import Config, home_dir, mask, outgoing_dir, python_app, sent_log_path
+from .config import Config, home_dir, mask, outgoing_dir, python_program, sent_log_path
 
 TICKET_SECONDS = 600
 CONTINUE_HOURS = 12
@@ -454,7 +454,7 @@ def run_script(script: str) -> tuple[bool, str]:
     if "-1743" in err or "Not authorized" in err:
         return False, (
             "macOS hasn't allowed this connector to control Messages. Open System Settings, then Privacy & "
-            f"Security, then Automation, find Python ({python_app()}) or Claude, and turn on Messages. "
+            f"Security, then Automation, find {python_program().name}, Python or Claude, and turn on Messages. "
             "Then preview the text again."
         )
     if "-1728" in err or "Can't get" in err:

@@ -53,7 +53,7 @@ def test_status_says_when_it_could_only_test_from_this_shell(world, capsys, monk
 
 def test_status_does_not_pass_on_the_shells_permission(world, capsys, monkeypatch):
     """The false pass: this shell can open Messages, the Python Claude starts cannot."""
-    from wvh_texts_mcp.config import python_app
+    from wvh_texts_mcp.config import python_program
 
     _fake_look(
         monkeypatch,
@@ -64,8 +64,9 @@ def test_status_does_not_pass_on_the_shells_permission(world, capsys, monkeypatc
     out = capsys.readouterr().out
     assert "Messages:         blocked" in out and "Contacts:         blocked" in out
     assert "Checked:          as Claude runs it" in out
-    assert "this shell's permission, not Python's" in out
-    assert str(python_app()) in out and "remove it" in out
+    assert "this shell's permission, not this Python's" in out
+    assert str(python_program()) in out and "remove it" in out
+    assert "A switch on Python.app does not cover it" in out
 
 
 def test_owner_and_time_zone(world, capsys):
@@ -220,11 +221,11 @@ def test_owner_number_for_text_me(world, capsys):
 
 
 def test_status_names_the_python_for_full_disk_access(world, capsys):
-    from wvh_texts_mcp.config import python_app
+    from wvh_texts_mcp.config import python_program
 
     assert run("status") == 0
     out = capsys.readouterr().out
-    assert str(python_app()) in out and "Sending:          on" in out and "Scope:            all" in out
+    assert str(python_program()) in out and "Sending:          on" in out and "Scope:            all" in out
 
 
 def test_import_an_older_settings_file(world, tmp_path, capsys):

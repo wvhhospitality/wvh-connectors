@@ -45,7 +45,7 @@ from .config import (
     mask,
     messages_db,
     normalize_handle,
-    python_app,
+    python_program,
     read_raw,
     settings_path,
 )
@@ -153,11 +153,12 @@ def cmd_status(install: str) -> int:
     else:
         print(f"Checked:          {SHELL_ONLY}: the program this command was run from can lend its own")
         print("                  permission, so ok here does not prove Claude can read them")
-    print(f"Python for macOS: {python_app()}")
-    print("                  (Full Disk Access and permission to control Messages go to this Python, and to Claude)")
+    print(f"Python for macOS: {python_program()}")
+    print("                  (the program Claude starts first, so the one macOS asks about. Full Disk Access goes")
+    print("                  to this exact file, and to Claude. A switch on Python.app does not cover it)")
     if messages == "blocked" or contacts == "blocked":
         if here and here["messages"] != "blocked" and here["contacts"] != "blocked":
-            print("\nRun straight from this shell they open, but that is this shell's permission, not Python's.")
+            print("\nRun straight from this shell they open, but that is this shell's permission, not this Python's.")
             print("Claude gets the answer above.")
         print("\n" + full_disk_access_fix())
     if cfg.empty:

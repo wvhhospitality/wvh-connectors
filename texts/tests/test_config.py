@@ -116,7 +116,16 @@ def test_name_only_entries_holds_opt_outs_and_owner_numbers(world):
     assert cfg.owner_handles == {"3125550100"}
 
 
-def test_python_app_is_the_venvs_base_python():
+def test_python_program_is_the_real_file_the_entry_script_starts(monkeypatch, tmp_path):
+    """The virtual environment's python3.X is a link; macOS asks about the file it points to."""
     import sys
 
-    assert config.python_app() == Path(sys.base_prefix) / "Resources" / "Python.app"
+    real = tmp_path / "Framework" / "bin" / "python3.14"
+    real.parent.mkdir(parents=True)
+    real.write_text("")
+    link = tmp_path / "venv" / "bin" / "python3.14"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(real)
+    monkeypatch.setattr(sys, "executable", str(link))
+    assert config.python_program() == real.resolve()
+    assert "Python.app" not in str(config.python_program())

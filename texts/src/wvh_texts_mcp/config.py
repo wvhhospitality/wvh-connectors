@@ -108,10 +108,15 @@ def contacts_root() -> Path:
     return _path("WVH_TEXTS_CONTACTS", Path.home() / "Library" / "Application Support" / "AddressBook")
 
 
-def python_app() -> Path:
-    """The program macOS asks about. Claude starts the connector as its own process, so
-    Full Disk Access (and permission to control Messages) is checked against this Python."""
-    return Path(sys.base_prefix) / "Resources" / "Python.app"
+def python_program() -> Path:
+    """The program macOS holds responsible for this connector, and so the one that needs the switch.
+
+    Claude starts the connector's entry script, whose first line names the virtual environment's
+    python3.X: a link to the real `bin/python3.X`. That file is the first program started, and
+    macOS keeps asking about it even though it hands straight over to `Python.app`. A switch on
+    `Python.app` (org.python.python) does not cover it; started under it, the same code is refused.
+    """
+    return Path(os.path.realpath(sys.executable))
 
 
 # ─── Phone numbers and addresses ────────────────────────────────────────────

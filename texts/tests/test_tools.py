@@ -252,7 +252,7 @@ def test_pictures_outside_the_attachments_folder_are_refused(allowed, tmp_path):
 
 
 def test_no_full_disk_access_names_the_python_to_switch_on(allowed, monkeypatch, tmp_path):
-    from wvh_texts_mcp.config import python_app
+    from wvh_texts_mcp.config import python_program
 
     blocked = tmp_path / "blocked"
     blocked.mkdir()
@@ -264,10 +264,11 @@ def test_no_full_disk_access_names_the_python_to_switch_on(allowed, monkeypatch,
     finally:
         blocked.chmod(0o755)
     assert result["status"] == "no_access"
-    assert "Full Disk Access" in result["note"] and str(python_app()) in result["note"]
+    assert "Full Disk Access" in result["note"] and str(python_program()) in result["note"]
     assert "Command-Shift-G" in result["note"] and "Claude" in result["note"]
     # a row that is on but stale: take it out, add it back by the exact path, restart Claude
-    assert result["note"].count(str(python_app())) == 2 and str(python_app()).endswith("Python.app")
+    assert result["note"].count(str(python_program())) == 2
+    assert "Python.app) does not cover this" in result["note"] and f"turn on {python_program().name}" in result["note"]
     assert "stale" in result["note"] and "remove it" in result["note"] and "quit Claude completely" in result["note"]
 
 

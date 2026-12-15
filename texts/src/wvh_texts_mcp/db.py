@@ -12,19 +12,20 @@ from pathlib import Path
 
 def full_disk_access_fix() -> str:
     """What to switch on, naming the exact program macOS checks on this Mac."""
-    from .config import python_app
+    from .config import python_program
 
-    app = python_app()
+    program = python_program()
     return (
         "macOS hasn't given this connector permission to read Messages and Contacts. Claude starts the "
         "connector as its own program, so macOS checks the Python that runs it, not only Claude. To allow it: "
         "open System Settings, then Privacy & Security, then Full Disk Access. Click +, press Command-Shift-G, "
-        f"paste {app} , press Return, click Open, and turn on Python. Turn on Claude too (click + and "
-        "choose Claude in Applications if it isn't listed). Then quit Claude completely (Command-Q) and open it "
-        "again. If Python is already switched on in that list and this still appears, the row is stale: it can "
-        "belong to another Python, or to this one before an update. Select Python in the list, click the minus "
-        f"button to remove it, add it again with + by that exact path ({app}), turn it on, then quit Claude "
-        "completely and open it again."
+        f"paste {program} , press Return, click Open, and turn on {program.name}. Turn on Claude too (click + "
+        "and choose Claude in Applications if it isn't listed). Then quit Claude completely (Command-Q) and open "
+        f"it again. A row named Python (Python.app) does not cover this: macOS asks about {program.name}, the "
+        f"program Claude starts first. If {program.name} is already switched on in that list and this still "
+        "appears, the row is stale: it can belong to another Python, or to this one before an update. Select it "
+        f"in the list, click the minus button to remove it, add it again with + by that exact path ({program}), "
+        "turn it on, then quit Claude completely and open it again."
     )
 
 
