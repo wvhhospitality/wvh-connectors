@@ -52,6 +52,7 @@ from .config import (
 from .contacts import Directory, read_cards
 from .db import NoAccess, access, full_disk_access_fix
 from .messages import Store
+from .selfcheck import AS_CLAUDE, SHELL_ONLY, look, look_as_claude
 
 
 # ─── Writing the settings file ──────────────────────────────────────────────
@@ -134,18 +135,30 @@ def cmd_status(install: str) -> int:
     print(f"Sending:          {'on: every text is previewed and needs your yes' if cfg.can_send else 'off'}")
     print(f"Scope:            {'clients only: every tool reaches the list only' if cfg.clients_only else 'all: reads who you name; sweeps reach the list'}")
     print(f"Shared nicknames: {len(shared_nicknames.load())} in {shared_nicknames.path()}")
-    path = messages_db()
-    messages = access(path.parent, path)
-    try:
-        cards = read_cards(contacts_root())
-        contacts = f"ok ({len(cards)} cards with a number or address)"
-    except NoAccess:
-        contacts = "blocked"
+    here = None
+    seen = look_as_claude()
+    how = AS_CLAUDE
+    if seen is None:
+        seen, how = look(), SHELL_ONLY
+    elif "blocked" in (seen["messages"], seen["contacts"]):
+        here = look()
+    messages, contacts = seen["messages"], seen["contacts"]
+    if contacts == "ok":
+        contacts = f"ok ({seen['cards']} cards with a number or address)"
     print("Messages:         " + {"ok": "ok", "blocked": "blocked", "missing": "no Messages history on this Mac"}[messages])
     print(f"Contacts:         {contacts}")
+    if how == AS_CLAUDE:
+        print(f"Checked:          {AS_CLAUDE}: this Python answering for itself, not borrowing permission from")
+        print("                  the program this command was run from")
+    else:
+        print(f"Checked:          {SHELL_ONLY}: the program this command was run from can lend its own")
+        print("                  permission, so ok here does not prove Claude can read them")
     print(f"Python for macOS: {python_app()}")
     print("                  (Full Disk Access and permission to control Messages go to this Python, and to Claude)")
     if messages == "blocked" or contacts == "blocked":
+        if here and here["messages"] != "blocked" and here["contacts"] != "blocked":
+            print("\nRun straight from this shell they open, but that is this shell's permission, not Python's.")
+            print("Claude gets the answer above.")
         print("\n" + full_disk_access_fix())
     if cfg.empty:
         print("\nNo one is on the list yet, so sweeps have nothing to look through. Reading someone by name works.")

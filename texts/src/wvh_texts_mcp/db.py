@@ -14,12 +14,17 @@ def full_disk_access_fix() -> str:
     """What to switch on, naming the exact program macOS checks on this Mac."""
     from .config import python_app
 
+    app = python_app()
     return (
         "macOS hasn't given this connector permission to read Messages and Contacts. Claude starts the "
         "connector as its own program, so macOS checks the Python that runs it, not only Claude. To allow it: "
         "open System Settings, then Privacy & Security, then Full Disk Access. Click +, press Command-Shift-G, "
-        f"paste {python_app()} , press Return, click Open, and turn on Python. Turn on Claude too (click + and "
-        "choose Claude in Applications if it isn't listed). Then quit Claude completely and open it again."
+        f"paste {app} , press Return, click Open, and turn on Python. Turn on Claude too (click + and "
+        "choose Claude in Applications if it isn't listed). Then quit Claude completely (Command-Q) and open it "
+        "again. If Python is already switched on in that list and this still appears, the row is stale: it can "
+        "belong to another Python, or to this one before an update. Select Python in the list, click the minus "
+        f"button to remove it, add it again with + by that exact path ({app}), turn it on, then quit Claude "
+        "completely and open it again."
     )
 
 

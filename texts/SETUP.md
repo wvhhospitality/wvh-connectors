@@ -75,13 +75,25 @@ Find this Mac's Python:
 ~/wvh-connectors/texts/.venv/bin/wvh-texts-setup --install robin-texts status
 ```
 
-The line `Python for macOS:` shows a path ending in `Python.app`. Read the person these steps and wait while they do them:
+The line `Python for macOS:` shows a path ending in `Python.app`. Before the switches are on, `Messages` and `Contacts` say `blocked`: that is expected.
+
+The line `Checked:` says how the test was made. `as Claude runs it` means the command started Python the way Claude does, answering to macOS for itself, so the answer is the one Claude will get. `from this shell only` means it could not, and an `ok` there proves nothing about Claude: a terminal or Claude Code that has Full Disk Access lends it to anything it runs.
+
+Read the person these steps and wait while they do them:
 
 1. Open **System Settings** (the Apple menu, then System Settings).
 2. Click **Privacy & Security** in the sidebar, then **Full Disk Access**.
 3. Click **+**. In the window that opens, press **Command-Shift-G**, paste the `Python.app` path, press Return, then click **Open**. Turn on **Python**.
 4. Also turn on **Claude** (click **+** and choose Claude in Applications, if it isn't listed).
 5. If macOS offers **Quit & Reopen**, choose **Later**. You will restart Claude once, in step 7, for this and the next step together.
+
+Then run `status` again. This check does not need Claude restarted, so it can be made now. `Messages` and `Contacts` should say `ok`, with `Checked: as Claude runs it`.
+
+**If it still says `blocked` with Python switched on,** the Python row is stale: it belongs to another Python, or to this one before an update. Fix it this way:
+
+1. In **Full Disk Access**, select **Python** and click **−** to remove it.
+2. Click **+**, press **Command-Shift-G**, paste the exact `Python.app` path from `status`, press Return, click **Open**, and turn **Python** on.
+3. Run `status` again. Once it says `ok`, carry on. Claude still needs its one full quit (Command-Q) in step 7.
 
 Say plainly what this allows: the connector can open those files; it reads a thread only when they ask for it, and sweeps only their list. Nothing is read yet.
 
@@ -111,7 +123,7 @@ This chat ends when Claude quits, so tell the person first, in these words or cl
 ~/wvh-connectors/texts/.venv/bin/wvh-texts-setup --install robin-texts status
 ```
 
-`Messages` and `Contacts` should both say `ok`. If either says `blocked`, go back to step 5 (both switches, Python and Claude), then quit and reopen Claude once more.
+`Messages` and `Contacts` should both say `ok`, and `Checked:` should say `as Claude runs it`. If either says `blocked`, go back to step 5: both switches, Python and Claude, and the stale-row fix there if Python is already on. Then quit Claude completely and reopen it once more.
 
 Then explain the list in one breath: "I can read anyone's texts you ask me about. Your list is who I keep an eye on for you, in 'what's new' and in searches that don't name anyone. Who do you text with for work? Give me names as they're saved in your Contacts." Add each one they name, one at a time:
 

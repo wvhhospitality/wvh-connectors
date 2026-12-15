@@ -266,6 +266,9 @@ def test_no_full_disk_access_names_the_python_to_switch_on(allowed, monkeypatch,
     assert result["status"] == "no_access"
     assert "Full Disk Access" in result["note"] and str(python_app()) in result["note"]
     assert "Command-Shift-G" in result["note"] and "Claude" in result["note"]
+    # a row that is on but stale: take it out, add it back by the exact path, restart Claude
+    assert result["note"].count(str(python_app())) == 2 and str(python_app()).endswith("Python.app")
+    assert "stale" in result["note"] and "remove it" in result["note"] and "quit Claude completely" in result["note"]
 
 
 def test_contacts_blocked_still_reads_the_list(allowed, monkeypatch, tmp_path):

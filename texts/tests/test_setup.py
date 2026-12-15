@@ -29,6 +29,45 @@ def test_status_on_a_brand_new_install_creates_nothing(world, capsys):
     assert not (world.home / "Library").exists()
 
 
+def _fake_look(monkeypatch, as_claude, here=None):
+    monkeypatch.setattr(setup_cli, "look_as_claude", lambda: as_claude)
+    if here is not None:
+        monkeypatch.setattr(setup_cli, "look", lambda: here)
+
+
+def test_status_says_when_it_tested_as_claude_runs_it(world, capsys, monkeypatch):
+    _fake_look(monkeypatch, {"messages": "ok", "contacts": "ok", "cards": 5, "self": True})
+    assert run("status") == 0
+    out = capsys.readouterr().out
+    assert "Checked:          as Claude runs it" in out and "from this shell only" not in out
+    assert "Contacts:         ok (5 cards" in out
+
+
+def test_status_says_when_it_could_only_test_from_this_shell(world, capsys, monkeypatch):
+    _fake_look(monkeypatch, None)
+    assert run("status") == 0
+    out = capsys.readouterr().out
+    assert "Checked:          from this shell only" in out and "does not prove Claude can read them" in out
+    assert "Messages:         ok" in out and "Contacts:         ok" in out
+
+
+def test_status_does_not_pass_on_the_shells_permission(world, capsys, monkeypatch):
+    """The false pass: this shell can open Messages, the Python Claude starts cannot."""
+    from wvh_texts_mcp.config import python_app
+
+    _fake_look(
+        monkeypatch,
+        {"messages": "blocked", "contacts": "blocked", "cards": 0, "self": True},
+        here={"messages": "ok", "contacts": "ok", "cards": 5},
+    )
+    assert run("status") == 0
+    out = capsys.readouterr().out
+    assert "Messages:         blocked" in out and "Contacts:         blocked" in out
+    assert "Checked:          as Claude runs it" in out
+    assert "this shell's permission, not Python's" in out
+    assert str(python_app()) in out and "remove it" in out
+
+
 def test_owner_and_time_zone(world, capsys):
     assert run("owner", "Robin", "--timezone", "America/Chicago") == 0
     cfg = load_config()
