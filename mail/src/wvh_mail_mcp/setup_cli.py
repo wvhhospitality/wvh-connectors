@@ -177,6 +177,8 @@ def cmd_status(install: str, probe: bool = True) -> int:
             stored = has_password(acct, install)
             line = f"  {acct.email}" + (f" ({acct.label})" if acct.label else "")
             line += f"  login {'stored' if stored else 'MISSING'}"
+            if acct.copy_self_on_send:
+                line += "  copies itself"
             if probe and stored:
                 line += f"  sign-in: {mail.probe(pool, acct).status}"
             print(line)
@@ -369,6 +371,27 @@ def cmd_switch(install: str, which: str, value: str) -> int:
     return 0
 
 
+def cmd_copy_self(install: str, value: str, emails: list[str]) -> int:
+    """Turn copy_self_on_send on or off for the mailboxes named. All of them are found first, or nothing changes."""
+    path = settings_path(install)
+    data = read_raw(path)
+    entries = {str(a.get("email", "")).strip().lower(): a for a in (data.get("accounts") or []) if isinstance(a, dict)}
+    wanted = list(dict.fromkeys(e.strip().lower() for e in emails))
+    missing = [e for e in wanted if e not in entries]
+    if missing:
+        print(f"Not set up here: {', '.join(missing)}. Nothing changed. Give each mailbox's full address.")
+        return 1
+    for email in wanted:
+        if value == "on":
+            entries[email]["copy_self_on_send"] = True
+        else:
+            entries[email].pop("copy_self_on_send", None)
+    write_settings(path, data)
+    print(("These mailboxes now copy themselves on mail they send outside their own domain: " if value == "on"
+           else "These mailboxes no longer copy themselves on what they send: ") + ", ".join(wanted) + ".")
+    return 0
+
+
 def convert_legacy(raw: dict) -> dict:
     """The older WvH Mail format into this one. No passwords move: the Keychain service carries over."""
     imap = raw.get("imap") or {}
@@ -461,6 +484,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("value", choices=["on", "off"])
     p = sub.add_parser("drafts", help="let this Mac save drafts, or not")
     p.add_argument("value", choices=["on", "off"])
+    p = sub.add_parser("copy-self", help="cc a mailbox itself on mail it sends outside its own domain, or not")
+    p.add_argument("value", choices=["on", "off"])
+    p.add_argument("email", nargs="+")
     p = sub.add_parser("import", help="bring in mailboxes from the older WvH Mail settings file")
     p.add_argument("source")
     p.add_argument("--signatures", help="a folder of signature files to copy in")
@@ -482,6 +508,8 @@ def main(argv: list[str] | None = None) -> int:
                                 args.drafts_only, args.default, args.account)
         if args.command in ("sending", "drafts"):
             return cmd_switch(install, args.command, args.value)
+        if args.command == "copy-self":
+            return cmd_copy_self(install, args.value, args.email)
         if args.command == "import":
             return cmd_import(install, args.source, args.signatures)
     except ConfigError as exc:

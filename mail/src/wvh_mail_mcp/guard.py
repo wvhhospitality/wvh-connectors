@@ -16,8 +16,10 @@ way. For someone already KNOWN (this mailbox has written to them, or they're in 
 owner's client records) it also hears the owner the way a person would (understand.py):
 a dictation slip of their name or address, their organization's name, or a plain "send
 it" after they were shown. Someone new still has to be named. An instruction that is a
-word-for-word quote of an email Claude read is never the owner's. Everything here is a
-pure function of what the server already knows, so a prompt or an email can't argue with it.
+word-for-word quote of an email Claude read is never the owner's. A mailbox that copies itself
+on what it sends (copy_self_on_send) is shown in the preview but is never who the words named:
+the checks see the message as if that copy weren't on it. Everything here is a pure function
+of what the server already knows, so a prompt or an email can't argue with it.
 """
 
 from __future__ import annotations
@@ -287,6 +289,7 @@ class Pending:
     thread_ids: list[str] = field(default_factory=list)
     identity: str | None = None
     understood: list[str] = field(default_factory=list)
+    own_copy: bool = False   # the sending mailbox is on it only as its own copy
 
 
 def fingerprint(msg: EmailMessage) -> str:
@@ -371,6 +374,8 @@ class Memory:
             if row.get("event") != "sent" or when < cutoff:
                 continue
             people = {a.lower() for a in row.get("recipients") or []}
+            if row.get("own_copy"):
+                people.discard(str(row.get("account", "")).lower())  # its own copy was never who it was for
             ids = {i for i in row.get("thread_ids") or [] if i}
             self._items.append(_Seen(when.timestamp(), row.get("account", ""), people, ids, "the email to " + ", ".join(sorted(people))))
 

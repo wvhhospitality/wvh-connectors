@@ -22,6 +22,8 @@ accounts:
   - email: robin.jones@example.net
     label: Personal
     identity: Robin Personal     # who signs mail from this mailbox unless told otherwise
+    # copy_self_on_send: true    # cc this mailbox itself on mail it sends outside its own domain (off unless set;
+    #                            # turn it on with: wvh-mail-setup copy-self on robin.jones@example.net)
   # iCloud: its servers are known, so the reading server is enough
   # - email: robin.cloud@example.net
   #   imap_host: imap.mail.me.com

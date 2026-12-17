@@ -194,7 +194,8 @@ def build_message(
 
 def reply_headers(ctx: dict, self_email: str, reply_all: bool) -> dict:
     """To, Cc, Subject, In-Reply-To and References for a reply in the same conversation.
-    Reply-all copies everyone else on the message, never this mailbox itself, never twice."""
+    Reply-all copies everyone else on the message, never this mailbox itself, never twice.
+    (A mailbox whose settings copy it on what it sends is added after this, by with_own_copy.)"""
     to = [a for a in (ctx.get("reply_to") or []) if a.lower() != self_email.lower()] or list(ctx.get("reply_to") or [])
     if not to:
         raise SendError("The original message has no address to reply to.")
@@ -217,6 +218,26 @@ def reply_headers(ctx: dict, self_email: str, reply_all: bool) -> dict:
         "in_reply_to": original or None,
         "references": " ".join(refs) or None,
     }
+
+
+def with_own_copy(account: Account, to, cc=None, bcc=None) -> list[str]:
+    """The cc list, plus this mailbox's own address when its settings ask for that (copy_self_on_send)
+    and someone outside its organization is getting the message. Never added twice, and never to a
+    message that stays inside. Pure function."""
+    cc = address_list(cc)
+    everyone = [a for a in bare(to) + bare(cc) + bare(bcc) if "@" in a]
+    if not account.copy_self_on_send or account.email in everyone:
+        return cc
+    return cc + [account.email] if any(account.is_outside(a) for a in everyone) else cc
+
+
+def only_copied(account: Account, msg: EmailMessage) -> bool:
+    """Is this mailbox on its own message just as the copy its settings ask for, beside the people
+    it is really for? However the address got there: the settings or a cc that named it."""
+    if not account.copy_self_on_send:
+        return False
+    everyone = bare(recipients(msg))
+    return account.email in everyone and account.email not in bare(str(msg.get("To", ""))) and set(everyone) != {account.email}
 
 
 def recipients(msg: EmailMessage) -> list[str]:
