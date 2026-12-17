@@ -9,6 +9,7 @@ Each connector runs on your own Mac. Your logins stay in your Mac's Keychain, yo
 | [slack](slack/) | One connector for every Slack workspace you belong to. Reads everything you can see; posts when you tell it to. | Ready |
 | [mail](mail/) | One connector for every mailbox you have. Reads, searches and opens attachments; drafts, replies (reply-all too) and sends with attachments when you tell it to. | Ready |
 | [texts](texts/) | Reads the texts on your Mac for anyone you name; sends a text or a picture when you tell it to. Its automatic check-ins cover only the people you list. | Ready |
+| [whatsapp](whatsapp/) | Reads the WhatsApp chats on your Mac for anyone you name; opens your reply in WhatsApp for you to send. Never signs in to WhatsApp, so it can't put your account at risk. | New |
 
 ## One habit for everything that leaves your Mac
 
@@ -40,7 +41,7 @@ Open the connector's folder and follow its `SETUP.md`: you paste one page into C
 One line updates every connector you have installed. Your settings, nicknames and logins aren't touched:
 
 ```bash
-cd ~/wvh-connectors && git pull && for c in slack mail texts; do [ -d $c/.venv ] && $c/.venv/bin/pip install -q -e $c; done
+cd ~/wvh-connectors && git pull && for c in slack mail texts whatsapp; do [ -d $c/.venv ] && $c/.venv/bin/pip install -q -e $c; done
 ```
 
 Then quit and reopen Claude. Updates never install themselves.
