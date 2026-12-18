@@ -70,6 +70,7 @@ def chat_db_path() -> Path:
 class ListedChat:
     name: str
     jid: str
+    phone: str | None = None  # for a private id: the number, so a reply can be typed in
 
 
 @dataclass(frozen=True)
@@ -85,6 +86,9 @@ class Config:
     @property
     def listed_jids(self) -> frozenset[str]:
         return frozenset(c.jid for c in self.chats)
+
+    def phone_for(self, jid: str) -> str | None:
+        return next((c.phone for c in self.chats if c.jid == jid and c.phone), None)
 
 
 def load_config(install: str | None = None) -> Config:
@@ -106,7 +110,10 @@ def load_config(install: str | None = None) -> Config:
     for item in raw.get("chats") or []:
         if not isinstance(item, dict) or not item.get("jid"):
             raise ConfigError(f"Every chat on the list in {path.name} needs a jid. Re-add it with the setup command.")
-        chats.append(ListedChat(name=str(item.get("name") or item["jid"]), jid=str(item["jid"])))
+        phone = str(item["phone"]) if item.get("phone") else None
+        if phone and not phone.isdigit():
+            raise ConfigError(f"The phone for {item.get('name')!r} in {path.name} should be digits only, with the country code.")
+        chats.append(ListedChat(name=str(item.get("name") or item["jid"]), jid=str(item["jid"]), phone=phone))
     return Config(owner_name=str(raw.get("owner_name") or DEFAULT_OWNER), timezone=tz, chats=tuple(chats))
 
 
@@ -122,7 +129,7 @@ def save_config(config: Config, install: str | None = None) -> Path:
     data = {
         "owner_name": config.owner_name,
         "timezone": config.timezone,
-        "chats": [{"name": c.name, "jid": c.jid} for c in config.chats],
+        "chats": [{"name": c.name, "jid": c.jid, **({"phone": c.phone} if c.phone else {})} for c in config.chats],
     }
     tmp = path.with_suffix(".tmp")
     tmp.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")

@@ -73,7 +73,8 @@ TOOLS: list[dict[str, Any]] = [
         "name": "open_reply",
         "description": (
             "Put a reply in WhatsApp for the owner to send. Nothing is sent: for a person, WhatsApp opens on their "
-            "chat with the words typed in; for a group, the words go on the clipboard to paste. Only when the owner "
+            "chat with the words typed in; for a group, or a person with no number known, the words go on the clipboard "
+            "to paste. The result's say_this tells the owner which. Only when the owner "
             "asks for that reply in this conversation; show them the words first."
         ),
         "properties": {
@@ -198,7 +199,7 @@ def open_reply(config: Config, args: dict) -> dict:
     with _connect() as conn:
         chat = _one_chat(conn, str(args.get("chat") or ""))
     try:
-        result = opener.open_reply(chat, text)
+        result = opener.open_reply(chat, text, config.phone_for(chat.jid))
     except opener.OpenError as exc:
         raise WhatsAppError(str(exc)) from exc
     return {"sent": False, "chat": chat.name, **result}

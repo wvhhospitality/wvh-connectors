@@ -30,6 +30,8 @@ CREATE TABLE ZWAPROFILEPUSHNAME (Z_PK INTEGER PRIMARY KEY, ZJID TEXT, ZPUSHNAME 
 def _isolated(tmp_path, monkeypatch):
     monkeypatch.setenv("WVH_WHATSAPP_HOME", str(tmp_path / "settings"))
     monkeypatch.setenv("WVH_WHATSAPP_DB", str(tmp_path / "nowhere" / "ChatStorage.sqlite"))
+    monkeypatch.setenv("WVH_ADDRESS_BOOK", str(tmp_path / "no-address-book"))  # never the real Contacts
+    monkeypatch.delenv("WVH_WHATSAPP_CONTACTS_DB", raising=False)
     monkeypatch.delenv("WVH_WHATSAPP_INSTALL", raising=False)
 
 

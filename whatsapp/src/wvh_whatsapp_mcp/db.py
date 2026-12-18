@@ -1,8 +1,9 @@
-"""The one way this package opens a WhatsApp file: read-only, twice over, and only the chat file.
+"""The one way this package opens a WhatsApp file: read-only, twice over, and only two files.
 
 WhatsApp keeps its encryption keys in the same folder (Axolotl.sqlite and others). This
 connector never opens them: open_readonly refuses any file that isn't on ALLOWED_FILES,
-whatever path it is handed. Nothing here ever writes to WhatsApp's files.
+whatever path it is handed. The chat file holds the chats; the contacts file is read only
+to find the number behind a private id (see numbers.py). Nothing here ever writes to WhatsApp's files.
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ import os
 import sqlite3
 from pathlib import Path
 
-ALLOWED_FILES = frozenset({"ChatStorage.sqlite"})
+ALLOWED_FILES = frozenset({"ChatStorage.sqlite", "ContactsV2.sqlite"})
 
 
 class NoAccess(Exception):
@@ -42,7 +43,7 @@ def open_readonly(path: Path) -> sqlite3.Connection:
     """
     path = Path(path)
     if path.name not in ALLOWED_FILES:
-        raise Refused(f"This connector only opens WhatsApp's chat file, never {path.name}.")
+        raise Refused(f"This connector only opens WhatsApp's chat and contacts files, never {path.name}.")
     try:
         conn = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, timeout=5)
         conn.row_factory = sqlite3.Row

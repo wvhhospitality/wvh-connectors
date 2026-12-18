@@ -4,6 +4,8 @@
     wvh-whatsapp-setup --install robin-whatsapp status
     wvh-whatsapp-setup --install robin-whatsapp chats [WORDS]      names of recent chats, to pick from
     wvh-whatsapp-setup --install robin-whatsapp allow "NAME"       add a chat to the list
+    wvh-whatsapp-setup --install robin-whatsapp allow "NAME" --phone +15555550101
+                                     give the number of a person WhatsApp keeps private
     wvh-whatsapp-setup --install robin-whatsapp remove "NAME"
     wvh-whatsapp-setup --install robin-whatsapp list
 
@@ -21,6 +23,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from . import chats as wa
 from .config import Config, ConfigError, ListedChat, chat_db_path, install_name, load_config, save_config, settings_path
 from .db import access, full_disk_access_fix, open_readonly
+from .numbers import clean_phone, find_number
 
 
 def _say(text: str) -> None:
@@ -93,11 +96,30 @@ def cmd_allow(args) -> int:
             _say(f"  {c.name}  ({c.kind})")
         return 1
     chat = found[0]
-    if chat.jid in config.listed_jids:
-        _say(f"{chat.name} is already on the list.")
+    if args.phone:
+        phone = clean_phone(args.phone)
+        if not phone or chat.kind != "person":
+            _say("Give a person's number with the country code, for example +15555550101." if chat.kind == "person"
+                 else "A group has no number; its replies go on the clipboard.")
+            return 1
+        how = "the number you gave"
+    else:
+        phone, how = find_number(chat.jid, chat.name)
+    listed = next((c for c in config.chats if c.jid == chat.jid), None)
+    saved = phone if wa.phone_of(chat.jid) is None else None  # WhatsApp's own number needs no copy
+    if listed is not None:
+        if listed.phone == saved or (saved is None and listed.phone):
+            _say(f"{chat.name} is already on the list.")
+        else:
+            chats = tuple(replace(c, phone=saved) if c.jid == chat.jid else c for c in config.chats)
+            save_config(replace(config, chats=chats), args.install)
+            _say(f"OK: {chat.name} is on the list; replies now type into the chat ({how}).")
         return 0
-    save_config(replace(config, chats=(*config.chats, ListedChat(chat.name, chat.jid))), args.install)
+    save_config(replace(config, chats=(*config.chats, ListedChat(chat.name, chat.jid, saved))), args.install)
     _say(f"OK: {chat.name} ({chat.kind}) is on the list.")
+    if chat.kind == "person":
+        _say(f"  Replies type into the chat ({how})." if phone else
+             f"  No number found ({how}), so replies go on the clipboard. To fix: allow \"{chat.name}\" --phone +1...")
     return 0
 
 
@@ -118,7 +140,8 @@ def cmd_list(args) -> int:
     if not config.chats:
         _say("The list is empty.")
     for c in config.chats:
-        _say(f"- {c.name}")
+        how = "" if c.jid.endswith("@g.us") else ("" if (c.phone or wa.phone_of(c.jid)) else "  (replies: clipboard)")
+        _say(f"- {c.name}{how}")
     return 0
 
 
@@ -134,6 +157,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("words", nargs="?")
     p = sub.add_parser("allow")
     p.add_argument("name")
+    p.add_argument("--phone", help="For a person WhatsApp keeps private: their number, with the country code.")
     p = sub.add_parser("remove")
     p.add_argument("name")
     sub.add_parser("list")

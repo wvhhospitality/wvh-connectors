@@ -21,7 +21,7 @@ def test_refuses_the_key_file(world):
 
 def test_refuses_any_other_file(world):
     with pytest.raises(Refused):
-        open_readonly(world.parent / "ContactsV2.sqlite")
+        open_readonly(world.parent / "BackedUpKeyValue.sqlite")
 
 
 def test_chat_file_is_read_only(world):

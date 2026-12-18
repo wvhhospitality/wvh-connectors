@@ -64,12 +64,14 @@ Add each one they choose:
 ```bash
 ~/wvh-connectors/whatsapp/.venv/bin/wvh-whatsapp-setup --install NAME-whatsapp allow "CHAT NAME"
 ```
-Finish with `list` and read it back.
+Each `allow` also looks for the person's number, so replies can be typed into the chat. WhatsApp keeps many people private (no number in the chat file); the connector checks WhatsApp's own contacts file, then the Mac's Contacts by name, and never guesses. If it says `No number found`, ask the owner for that person's number and run `allow "CHAT NAME" --phone +1...`, or leave it: replies to that chat go on the clipboard. Groups always use the clipboard.
+
+Finish with `list` and read it back. Chats marked `(replies: clipboard)` have no number.
 
 ## 6. Check it
 
-- `whats_new`: read them the chat names and counts only.
-- `open_reply` to their own chat or a colleague they pick, with a short test line. WhatsApp should open with it typed in. They decide whether to press Send.
+- `whats_new`: it returns new messages in their listed chats. Read them the chat names and counts only.
+- `open_reply` to a person on their list who is not marked `(replies: clipboard)`, with a short test line. WhatsApp should open on that chat with it typed in. They decide whether to press Send.
 
 ## Standing rules (save to your memory or instructions)
 
