@@ -45,7 +45,16 @@ If they already set up WvH Texts on this Mac, the same switch usually covers thi
 ```bash
 ~/wvh-connectors/whatsapp/.venv/bin/wvh-whatsapp-setup --install NAME-whatsapp status
 ```
-If it says `chat file: blocked`, read them the steps it prints (System Settings, Privacy & Security, Full Disk Access, add the Python it names, turn on Claude too), then run `status` again. It should say `chat file: ok`.
+It should say `chat file: ok` with `Checked: as Claude runs it`. An `ok` with `Checked: from this shell only` proves nothing: a terminal or Claude Code that has Full Disk Access lends it to anything it runs.
+
+If it says `chat file: blocked`, read them these steps:
+
+1. Open **System Settings**, then **Privacy & Security**, then **Full Disk Access**.
+2. Click **+**, press **Command-Shift-G**, paste the path from `Python for macOS:` (it ends in `bin/python3.14`), press Return, click **Open**, and turn on the new row, named **python3.14**. A row named **Python** is `Python.app`, which is not the program macOS asks about.
+3. If **python3.14** is already on and it still says `blocked`, the row is stale: select it, click **−**, and add it again as in step 2.
+4. Turn on **Claude** too.
+
+Then run `status` again. It doesn't need Claude restarted.
 
 ## 4. Tell Claude about it
 

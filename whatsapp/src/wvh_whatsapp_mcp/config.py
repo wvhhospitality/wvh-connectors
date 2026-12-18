@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -64,6 +65,17 @@ def chat_db_path() -> Path:
     if explicit:
         return Path(explicit).expanduser()
     return WHATSAPP_FOLDER / CHAT_FILE
+
+
+def python_program() -> Path:
+    """The program macOS holds responsible for this connector, and so the one that needs the switch.
+
+    Claude starts the connector's entry script, whose first line names the virtual environment's
+    python3.X: a link to the real `bin/python3.X`. That file is the first program started, and
+    macOS keeps asking about it even though it hands straight over to `Python.app`. A switch on
+    `Python.app` (org.python.python) does not cover it.
+    """
+    return Path(os.path.realpath(sys.executable))
 
 
 @dataclass(frozen=True)

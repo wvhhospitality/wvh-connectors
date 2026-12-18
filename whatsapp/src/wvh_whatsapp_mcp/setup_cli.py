@@ -21,8 +21,12 @@ from dataclasses import replace
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from . import chats as wa
-from .config import Config, ConfigError, ListedChat, chat_db_path, install_name, load_config, save_config, settings_path
+from .config import (
+    Config, ConfigError, ListedChat, chat_db_path, install_name, load_config, python_program, save_config,
+    settings_path,
+)
 from .db import access, full_disk_access_fix, open_readonly
+from .selfcheck import AS_CLAUDE, SHELL_ONLY, look, look_as_claude
 from .numbers import clean_phone, find_number
 
 
@@ -55,16 +59,31 @@ def cmd_owner(args) -> int:
 
 def cmd_status(args) -> int:
     config = load_config(args.install)
-    state = access(chat_db_path())
+    seen, how = look_as_claude(), AS_CLAUDE
+    if seen is None:
+        seen, how = look(), SHELL_ONLY
+    state = seen["chat"]
     _say(f"Install: {install_name(args.install)}")
     _say(f"Owner: {config.owner_name} ({config.timezone})")
     _say(f"Settings: {settings_path(args.install)}")
     _say(f"WhatsApp chat file: {state}")
+    if how == AS_CLAUDE:
+        _say(f"Checked: {AS_CLAUDE}: this Python answering for itself, not borrowing permission from the program "
+             "this command was run from")
+    else:
+        _say(f"Checked: {SHELL_ONLY}: the program this command was run from can lend its own permission, "
+             "so ok here does not prove Claude can read it")
+    _say(f"Python for macOS: {python_program()}")
+    _say("  (the program Claude starts first, so the one macOS asks about. Full Disk Access goes to this exact "
+         "file, and to Claude. A switch on Python.app does not cover it)")
     if state == "blocked":
+        if look()["chat"] == "ok":
+            _say("Run straight from this shell it opens, but that is this shell's permission, not this Python's. "
+                 "Claude gets the answer above.")
         _say(full_disk_access_fix())
     elif state == "missing":
         _say("Install WhatsApp from the Mac App Store, link it to the phone, and leave it open a few minutes.")
-    else:
+    elif look()["chat"] == "ok":
         with open_readonly(chat_db_path()) as conn:
             _say(f"Chats WhatsApp has on this Mac: {len(wa.all_chats(conn))}")
     _say(f"On the list: {len(config.chats)}")

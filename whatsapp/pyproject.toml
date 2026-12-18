@@ -1,6 +1,6 @@
 [project]
 name = "wvh-whatsapp-mcp"
-version = "0.1.1"
+version = "0.1.2"
 description = "Your WhatsApp in Claude, read from the WhatsApp app on your Mac. Claude drafts; you press Send. It never signs in to WhatsApp."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -24,14 +24,15 @@ class Refused(Exception):
 
 
 def full_disk_access_fix() -> str:
-    import sys
+    from .config import python_program
 
-    program = Path(sys.executable).resolve()
     return (
         "macOS hasn't given this connector permission to read WhatsApp's chat file. Open System Settings, then "
         "Privacy & Security, then Full Disk Access. Click +, press Command-Shift-G, paste "
-        f"{program} , press Return, click Open, and turn it on. Turn on Claude too. Then quit Claude completely "
-        "(Command-Q) and open it again."
+        f"{python_program()} , press Return, click Open, and turn on the new row, named "
+        f"{python_program().name}. A row named Python (Python.app) does not cover it. If a "
+        f"{python_program().name} row is already on, it is stale: remove it with the minus button and add it again. "
+        "Turn on Claude too. Then quit Claude completely (Command-Q) and open it again."
     )
 
 
