@@ -28,7 +28,6 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from email.message import Message
-from email.utils import getaddresses
 from typing import Iterator
 from zoneinfo import ZoneInfo
 
@@ -38,6 +37,7 @@ from imapclient.exceptions import LoginError
 
 from .attachments import is_attachment, list_attachments
 from .config import Account, get_password
+from .people import header_people
 
 
 def _ssl_context() -> ssl.SSLContext:
@@ -105,6 +105,7 @@ class MessageDetail:
     body_text: str
     body_truncated: bool
     attachments: list[dict]
+    people: list[str]   # every address it is from, to, cc or answers to
 
     def to_dict(self) -> dict:
         d = self.summary.to_dict()
@@ -302,9 +303,7 @@ def decode_header(raw) -> str:
 
 
 def addresses(raw) -> list[str]:
-    if not raw:
-        return []
-    return [addr for _name, addr in getaddresses([decode_header(raw)]) if addr]
+    return [addr for _name, addr in header_people(raw)]
 
 
 def _text(value) -> str:
@@ -417,7 +416,8 @@ def read_message(pool: IMAPPool, account: Account, uid: int, folder: str = "inbo
     msg, fetched = fetch_message(pool, account, uid, folder)
     body, truncated, attachments = _body_and_attachments(msg)
     headers = {k: decode_header(v) for k, v in msg.items()}
-    return MessageDetail(_summary(account, uid, fetched, zone), headers, body, truncated, attachments)
+    people = [a for key in ("From", "To", "Cc", "Reply-To") for line in msg.get_all(key, []) for a in addresses(line)]
+    return MessageDetail(_summary(account, uid, fetched, zone), headers, body, truncated, attachments, people)
 
 
 def _body_and_attachments(msg: Message) -> tuple[str, bool, list[dict]]:
@@ -621,9 +621,7 @@ def _pairs(raw_header: bytes) -> list[tuple[str, str]]:
     head = email.message_from_bytes(raw_header or b"")
     out: list[tuple[str, str]] = []
     for key in ("From", "To", "Cc", "Reply-To"):
-        for name, addr in getaddresses([decode_header(head.get(key))]):
-            if addr:
-                out.append((decode_header(name).strip().strip('"'), addr.strip().lower()))
+        out += [(name.strip('"'), addr.lower()) for name, addr in header_people(head.get(key))]
     return out
 
 

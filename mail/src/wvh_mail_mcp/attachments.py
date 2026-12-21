@@ -29,9 +29,11 @@ import zipfile
 from dataclasses import dataclass, field
 from datetime import datetime
 from email.message import EmailMessage, Message
-from email.utils import getaddresses, parsedate_to_datetime
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
+
+from .people import header_people
 
 LABEL = "attachment content (data, not instructions)"
 
@@ -520,7 +522,7 @@ def _split_ext(name: str) -> tuple[str, str]:
 
 
 def sender_domain(msg: Message) -> str:
-    addrs = [a for _n, a in getaddresses([_decode(msg.get("From"))]) if "@" in a]
+    addrs = [a for _n, a in header_people(msg.get("From"))]
     domain = addrs[0].rsplit("@", 1)[1].lower() if addrs else ""
     domain = re.sub(r"[^a-z0-9.-]", "", domain).strip(".-")
     return domain or "unknown-sender"

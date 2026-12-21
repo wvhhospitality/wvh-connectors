@@ -27,6 +27,7 @@ from zoneinfo import ZoneInfo
 
 import certifi
 
+from . import people
 from .config import Account, SendLimits, get_password, signatures_dir
 
 
@@ -122,7 +123,8 @@ def one_line(value) -> str:
 
 
 def address_list(value) -> list[str]:
-    """A string or list of addresses, each possibly 'Name <address>', as clean entries."""
+    """A string or list of addresses, each possibly 'Name <address>', as clean entries: one for each
+    person, whatever commas their name holds."""
     if value is None:
         return []
     if isinstance(value, str):
@@ -132,15 +134,16 @@ def address_list(value) -> list[str]:
         text = one_line(v)
         if not text:
             continue
-        for name, addr in getaddresses([text]):
-            if addr:
-                out.append(f"{name} <{addr}>" if name else addr)
+        try:
+            out += [people.person(name, addr) for name, addr in people.read_people(text)]
+        except people.PeopleError as exc:
+            raise SendError(str(exc)) from exc
     return out
 
 
 def bare(entries) -> list[str]:
     """Just the addresses, lowercased."""
-    return [addr.lower() for _n, addr in getaddresses([", ".join(address_list(entries))]) if addr]
+    return [people.read_people(entry)[0][1].lower() for entry in address_list(entries)]
 
 
 _RE = re.compile(r"(?i)^\s*re\s*:")
@@ -179,6 +182,9 @@ def build_message(
         msg["Cc"] = ", ".join(cc)
     if bcc:
         msg["Bcc"] = ", ".join(bcc)  # smtplib reads it for the envelope and leaves it out of what is sent
+    if [a.lower() for a in recipients(msg)] != bare(to) + bare(cc) + bare(bcc):
+        # What is checked and shown is read back from the finished headers: they must agree.
+        raise SendError("The names on this message can't be written safely. Use the addresses on their own.")
     msg["Subject"] = one_line(subject)
     msg["Date"] = format_datetime(datetime.now(zone)) if zone else formatdate(localtime=True)
     msg["Message-ID"] = make_msgid(idstring=message_id_mark, domain=from_addr.rsplit("@", 1)[-1])

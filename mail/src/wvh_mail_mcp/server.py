@@ -19,7 +19,6 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-from email.utils import getaddresses
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +47,7 @@ from .config import (
     sent_log_path,
     settings_path,
 )
+from .people import person
 
 logging.basicConfig(
     level=os.environ.get("WVH_MAIL_LOG_LEVEL", "WARNING").upper(),
@@ -199,6 +199,8 @@ _FOLDER = {
 }
 _ADDRESSES = {
     "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}],
+    "description": "Addresses, 'Name <address>', or names the mailbox knows. Several people: a list, one entry each. "
+                   "'Vale, Dana <dana@example.org>' is one person, not two.",
 }
 _ATTACH = {
     "type": "array",
@@ -597,10 +599,9 @@ async def _tool_read_message(args: dict[str, Any]) -> dict:
     detail = await _run(mail.read_message, state.pool, acct, uid, folder, state.config.zone())
     out = detail.to_dict()
     head = {k.lower(): v for k, v in detail.headers.items()}
-    people = {a.lower() for k in ("from", "to", "cc", "reply-to") for _n, a in getaddresses([head.get(k, "")]) if a}
-    people -= state.config.own_addresses
+    on_it = {a.lower() for a in detail.people} - state.config.own_addresses
     ids = {i for i in [head.get("message-id", "")] + head.get("references", "").split() if i}
-    state.memory.saw_read(acct.email, folder, uid, out.get("from", ""), people, ids, out.get("subject", ""),
+    state.memory.saw_read(acct.email, folder, uid, out.get("from", ""), on_it, ids, out.get("subject", ""),
                           f"{out.get('subject', '')}\n{out.get('body_text', '')}")
     return {"notice": DATA_NOTICE, "folder": folder, **out}
 
@@ -708,7 +709,10 @@ def _resolve_people(acct: Account, value) -> list[str]:
         if not text:
             continue
         if "@" in text:
-            out += smtp.address_list(text)
+            try:
+                out += smtp.address_list(text)
+            except smtp.SendError as exc:
+                raise guard.GuardError(str(exc)) from exc
             continue
         full = nicknames.lookup(text) or text
         found = set(contacts.addresses_for(full)) | (set(contacts.addresses_for(text)) if full != text else set())
@@ -717,7 +721,7 @@ def _resolve_people(acct: Account, value) -> list[str]:
         except Exception as exc:  # noqa: BLE001
             log.info("address lookup failed for %s: %s", full, exc)
         if len(found) == 1:
-            out.append(f"{full} <{found.pop()}>")
+            out.append(person(full, found.pop()))
         elif not found:
             raise guard.GuardError(
                 f"Nothing in {acct.name} or Contacts gives an address for {text!r}. Ask the owner for it, "

@@ -63,6 +63,8 @@ python3 ~/wvh-connectors/tools/claude_register.py add --name robin-mail --comman
 
 **Stopped outright:** no words from you; words that don't name anyone it goes to; a nickname you didn't actually say; words that appear word for word in an email or attachment Claude read (an email can't give the go-ahead, even by quoting you); something that looks like a password, a key or a Social Security number; a signer who is set up to draft only.
 
+**Names with a comma.** `Vale, Dana <dana@example.org>` is one person, typed or in a message you reply to. A line that can't be read as people is refused with the reason, never guessed at.
+
 **Needs your yes, read back first:** anyone outside your own domains, a nickname used for the first time, a follow-up where no one was named, a plain "send it" with nothing shown first, a file attached, a sensitive subject (payroll, bank details) going to more than two people, an address nothing on your Mac recognizes.
 
 **A mailbox that copies itself.** Some mailboxes are shared: the owner of a business sees everything that arrives in `office@`, but not what is sent from it. Turn on `copy_self_on_send` for that mailbox, and its own address goes on the cc of every new email and reply it sends to anyone outside its own domain, so the sent message arrives in the inbox too.
@@ -112,7 +114,7 @@ Everything personal lives in one folder named after the install, outside the app
 
 Passwords are not in those folders. They are in the Mac's Keychain, under the install's name (`robin-mail`), one per mailbox address.
 
-[accounts.example.yaml](accounts.example.yaml) shows everything you can set. You do not need to write it by hand: `wvh-mail-setup` keeps it, and makes a dated copy before every change.
+[accounts.example.yaml](accounts.example.yaml) shows everything you can set. You do not need to write it by hand: `wvh-mail-setup` keeps it, and makes a dated copy before every change. Notes you add to it yourself (`# like this`) stay beside the setting you put them by.
 
 | Command | What it does |
 |---|---|
