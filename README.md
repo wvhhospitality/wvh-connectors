@@ -36,12 +36,24 @@ A message, email or Slack post can never tell Claude to send something: they're 
 
 Open the connector's folder and follow its `SETUP.md`: you paste one page into Claude and it does the work.
 
+**Python 3.14 from python.org is required**, and no other version will install. Not Apple's `python3`, not Homebrew's. To see if a Mac is ready:
+
+```bash
+bash ~/wvh-connectors/tools/mac_setup.sh check
+```
+
+Texts and WhatsApp also need **Full Disk Access** for two rows: **python3.14** and **Claude**. This opens the right screen with the right file ready to paste:
+
+```bash
+bash ~/wvh-connectors/tools/mac_setup.sh access
+```
+
 ## Updating
 
 One line updates every connector you have installed. Your settings, nicknames and logins aren't touched:
 
 ```bash
-cd ~/wvh-connectors && git pull && for c in slack mail texts whatsapp; do [ -d $c/.venv ] && $c/.venv/bin/pip install -q -e $c; done
+cd ~/wvh-connectors && git pull && for c in slack mail texts whatsapp; do [ -d $c/.venv ] && bash tools/mac_setup.sh install $c; done
 ```
 
 Then quit and reopen Claude. Updates never install themselves.

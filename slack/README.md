@@ -24,7 +24,7 @@ git clone https://github.com/wvhhospitality/wvh-connectors.git ~/wvh-connectors
 ```
 
 ```bash
-cd ~/wvh-connectors/slack && python3.14 -m venv .venv && .venv/bin/pip install -e .
+bash ~/wvh-connectors/tools/mac_setup.sh install slack
 ```
 
 ```bash
@@ -38,7 +38,7 @@ cd ~/wvh-connectors/slack && python3.14 -m venv .venv && .venv/bin/pip install -
 Then tell Claude about it, under any name you like, such as `robin-slack` (that name is what you will see in Claude):
 
 ```bash
-python3 ~/wvh-connectors/tools/claude_register.py add --name robin-slack --command ~/wvh-connectors/slack/.venv/bin/wvh-slack-mcp --ask confirm_write
+~/wvh-connectors/slack/.venv/bin/python ~/wvh-connectors/tools/claude_register.py add --name robin-slack --command ~/wvh-connectors/slack/.venv/bin/wvh-slack-mcp --ask confirm_write
 ```
 
 For a read-only install, add `--env WVH_SLACK_ALLOW_WRITES=0`. If Claude is open, the change waits until you quit Claude, then Claude reopens by itself: the desktop app rewrites its own settings while it runs and would undo an edit made underneath it.
@@ -147,7 +147,7 @@ Most people need none of this.
 ## Updating
 
 ```bash
-cd ~/wvh-connectors && git pull && slack/.venv/bin/pip install -e slack
+cd ~/wvh-connectors && git pull && bash tools/mac_setup.sh install slack
 ```
 
 Then restart Claude. Your settings and logins are untouched. Updates never install themselves.

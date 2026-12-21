@@ -61,7 +61,7 @@ git clone https://github.com/wvhhospitality/wvh-connectors.git ~/wvh-connectors
 ```
 
 ```bash
-cd ~/wvh-connectors/texts && python3.14 -m venv .venv && .venv/bin/pip install -e .
+bash ~/wvh-connectors/tools/mac_setup.sh install texts
 ```
 
 Choose a name for this install, such as `robin-texts`. It is the name you will see in Claude, and it keeps this install's settings apart from any other.
@@ -75,7 +75,7 @@ Choose a name for this install, such as `robin-texts`. It is the name you will s
 ```
 
 ```bash
-python3 ~/wvh-connectors/tools/claude_register.py add --name robin-texts --command ~/wvh-connectors/texts/.venv/bin/wvh-texts-mcp --env WVH_TEXTS_INSTALL=robin-texts --ask confirm_send
+~/wvh-connectors/texts/.venv/bin/python ~/wvh-connectors/tools/claude_register.py add --name robin-texts --command ~/wvh-connectors/texts/.venv/bin/wvh-texts-mcp --env WVH_TEXTS_INSTALL=robin-texts --ask confirm_send
 ```
 
 `--ask confirm_send` makes Claude Code ask you before each send, on top of the preview. Then quit Claude completely. It opens again by itself with the connector in place.
@@ -141,14 +141,14 @@ Everything personal lives in one folder named after the install, outside the app
 ## Updating
 
 ```bash
-cd ~/wvh-connectors && git pull && texts/.venv/bin/pip install -e texts
+cd ~/wvh-connectors && git pull && bash tools/mac_setup.sh install texts
 ```
 
 Then restart Claude. Your settings and list are untouched. Updates never install themselves.
 
 ## Removing it
 
-Run `python3 ~/wvh-connectors/tools/claude_register.py remove --name robin-texts` and quit Claude. Delete `~/Library/Application Support/robin-texts` and `~/Pictures/robin-texts`. If nothing else needs them, turn the Python and Claude switches back off under Full Disk Access and Automation, and delete `~/wvh-connectors`.
+Run `~/wvh-connectors/texts/.venv/bin/python ~/wvh-connectors/tools/claude_register.py remove --name robin-texts` and quit Claude. Delete `~/Library/Application Support/robin-texts` and `~/Pictures/robin-texts`. If nothing else needs them, turn the Python and Claude switches back off under Full Disk Access and Automation, and delete `~/wvh-connectors`.
 
 ## Tests
 

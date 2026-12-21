@@ -26,7 +26,7 @@ git clone https://github.com/wvhhospitality/wvh-connectors.git ~/wvh-connectors
 ```
 
 ```bash
-cd ~/wvh-connectors/mail && python3.14 -m venv .venv && .venv/bin/pip install -e .
+bash ~/wvh-connectors/tools/mac_setup.sh install mail
 ```
 
 Choose a name for this install, such as `robin-mail`. It is the name you will see in Claude, and it keeps this install's settings and passwords apart from any other.
@@ -40,7 +40,7 @@ Choose a name for this install, such as `robin-mail`. It is the name you will se
 ```
 
 ```bash
-python3 ~/wvh-connectors/tools/claude_register.py add --name robin-mail --command ~/wvh-connectors/mail/.venv/bin/wvh-mail-mcp --env WVH_MAIL_INSTALL=robin-mail --ask confirm_send
+~/wvh-connectors/mail/.venv/bin/python ~/wvh-connectors/tools/claude_register.py add --name robin-mail --command ~/wvh-connectors/mail/.venv/bin/wvh-mail-mcp --env WVH_MAIL_INSTALL=robin-mail --ask confirm_send
 ```
 
 `--ask confirm_send` makes Claude Code ask you before each send, too. Then quit Claude completely. It opens again by itself with the connector in place.
@@ -155,14 +155,14 @@ Every tool takes the mailbox's address or its label (`Studio`, `Personal`). With
 ## Updating
 
 ```bash
-cd ~/wvh-connectors && git pull && mail/.venv/bin/pip install -e mail
+cd ~/wvh-connectors && git pull && bash tools/mac_setup.sh install mail
 ```
 
 Then restart Claude. Your settings, signatures and passwords are untouched. Updates never install themselves.
 
 ## Removing it
 
-Run `wvh-mail-setup --install robin-mail remove <address>` for each mailbox, then `python3 ~/wvh-connectors/tools/claude_register.py remove --name robin-mail --ask confirm_send` and quit Claude. Cancel the app passwords at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), and delete `~/Library/Application Support/robin-mail`. Delete `~/wvh-connectors` too if nothing else uses it.
+Run `wvh-mail-setup --install robin-mail remove <address>` for each mailbox, then `~/wvh-connectors/mail/.venv/bin/python ~/wvh-connectors/tools/claude_register.py remove --name robin-mail --ask confirm_send` and quit Claude. Cancel the app passwords at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), and delete `~/Library/Application Support/robin-mail`. Delete `~/wvh-connectors` too if nothing else uses it.
 
 ## Tests
 

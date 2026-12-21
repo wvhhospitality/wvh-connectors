@@ -1,9 +1,9 @@
 [project]
 name = "wvh-slack-mcp"
-version = "0.5.4"
+version = "0.5.5"
 description = "One Claude connector for every Slack workspace you belong to. Your own Slack app, one click per workspace, no tokens to paste."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.14,<3.15"
 license = { text = "MIT" }
 authors = [{ name = "WvH Hospitality LLC" }]
 dependencies = [
