@@ -23,7 +23,7 @@ Rules for the whole setup:
 Confirm each of these, and stop with a plain explanation if one is missing:
 
 - This is a Mac (`uname` says Darwin).
-- `python3.14 --version` says 3.14. Use Python 3.14 from python.org (its macOS installer) and no other version: another version, or a Python from Homebrew, has failed in real installs. If `python3.14` is missing, stop and ask the person to install Python 3.14 from python.org first, then check again in a new Terminal window.
+- Python 3.14 from python.org, and no other version. Step 2 checks this for you and says exactly what to do if it's missing. Don't use plain `python3` or Homebrew to get around it: every other Python has failed in real installs.
 - `git --version` works.
 - The person uses Messages on this Mac. Ask them to confirm, and say texts from their iPhone appear here only if Messages in iCloud is on (on the iPhone: Settings, their name, iCloud, Messages).
 
@@ -41,10 +41,10 @@ If it already exists, update it instead:
 git -C ~/wvh-connectors pull
 ```
 
-Then install it into its own private Python environment:
+Then install it. This checks for Python 3.14 from python.org, builds the connector on exactly that one, and replaces anything built on another Python. If it says `STOP`, read the person its steps, wait, and run it again:
 
 ```bash
-cd ~/wvh-connectors/texts && python3.14 -m venv .venv && .venv/bin/pip install -e .
+bash ~/wvh-connectors/tools/mac_setup.sh install texts
 ```
 
 ## 3. Ask three questions
@@ -79,17 +79,17 @@ The line `Python for macOS:` shows a path ending in `bin/python3.14` (the number
 
 The line `Checked:` says how the test was made. `as Claude runs it` means the command started Python the way Claude does, answering to macOS for itself, so the answer is the one Claude will get. `from this shell only` means it could not, and an `ok` there proves nothing about Claude: a terminal or Claude Code that has Full Disk Access lends it to anything it runs.
 
-Read the person these steps and wait while they do them:
+Now run this. It opens Full Disk Access and copies the exact file to add:
 
-1. Open **System Settings** (the Apple menu, then System Settings).
-2. Click **Privacy & Security** in the sidebar, then **Full Disk Access**.
-3. Click **+**. In the window that opens, press **Command-Shift-G**, paste the path from `Python for macOS:`, press Return, then click **Open**. Turn on the new row, named **python3.14**.
-4. Also turn on **Claude** (click **+** and choose Claude in Applications, if it isn't listed).
-5. If macOS offers **Quit & Reopen**, choose **Later**. You will restart Claude once, in step 7, for this and the next step together.
+```bash
+bash ~/wvh-connectors/tools/mac_setup.sh access
+```
+
+Read the person the steps it prints, one at a time, and wait while they do them. In short: **+**, **Command-Shift-G**, **Command-V**, Return, **Open**, turn on **python3.14**, then turn on **Claude**. If macOS offers **Quit & Reopen**, choose **Later**. You will restart Claude once, in step 7, for this and the next step together.
 
 Then run `status` again. This check does not need Claude restarted, so it can be made now. `Messages` and `Contacts` should say `ok`, with `Checked: as Claude runs it`.
 
-**If it still says `blocked`,** first look at which row is on. A row named **Python** is `Python.app`, which is not the program macOS asks about: add the `python3.14` path as in step 3. If **python3.14** is already on, the row is stale: it belongs to another Python, or to this one before an update. Fix it this way:
+**If it still says `blocked`,** first look at which row is on. A row named **Python** is `Python.app`, which is not the program macOS asks about: run the `access` command again and add the `python3.14` path. If **python3.14** is already on, the row is stale: it belongs to another Python, or to this one before an update. Fix it this way:
 
 1. In **Full Disk Access**, select **python3.14** and click **−** to remove it.
 2. Click **+**, press **Command-Shift-G**, paste the exact path from `Python for macOS:`, press Return, click **Open**, and turn **python3.14** on.
@@ -104,7 +104,7 @@ Tell them one more thing now: the first time you send a text for them, macOS wil
 One command registers it with both the Claude desktop app and Claude Code, keeps every other connector exactly as it was, makes a dated `.bak` copy of each settings file first, and makes Claude Code ask before every send:
 
 ```bash
-python3 ~/wvh-connectors/tools/claude_register.py add --name robin-texts --command ~/wvh-connectors/texts/.venv/bin/wvh-texts-mcp --env WVH_TEXTS_INSTALL=robin-texts --ask confirm_send
+~/wvh-connectors/texts/.venv/bin/python ~/wvh-connectors/tools/claude_register.py add --name robin-texts --command ~/wvh-connectors/texts/.venv/bin/wvh-texts-mcp --env WVH_TEXTS_INSTALL=robin-texts --ask confirm_send
 ```
 
 The name after `--name` and the one after `WVH_TEXTS_INSTALL=` must be the same install name. Do not edit Claude's settings files by hand.
@@ -170,7 +170,7 @@ If they'd like to try sending, ask them to say it in their own words, for exampl
 If the connector's tools are missing in this chat, run:
 
 ```bash
-python3 ~/wvh-connectors/tools/claude_register.py status --name robin-texts
+~/wvh-connectors/texts/.venv/bin/python ~/wvh-connectors/tools/claude_register.py status --name robin-texts
 ```
 
 It should say registered in both, and not waiting. `~/Library/Logs/wvh-connectors-register.log` records what the waiting step did. If Claude was not quit within an hour of step 6, nothing changed: run step 6 again, then quit Claude.
@@ -221,7 +221,7 @@ A Mac that also runs scheduled jobs can keep sending and add `always_read_back: 
 When the person says "update my texts connector":
 
 ```bash
-cd ~/wvh-connectors && git pull && texts/.venv/bin/pip install -e texts
+cd ~/wvh-connectors && git pull && bash tools/mac_setup.sh install texts
 ```
 
 Then ask them to restart Claude. Their settings and list are not touched.

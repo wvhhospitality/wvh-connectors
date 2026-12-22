@@ -20,3 +20,4 @@ node.yaml
 people.yaml
 drafts.jsonl
 reads.jsonl
+.venv-old-*/

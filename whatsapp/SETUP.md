@@ -17,7 +17,7 @@ Go one step at a time, in plain words, and stop to ask whenever a step says to.
 
 ## 1. Check the Mac
 
-- `python3 --version` is 3.11 or newer.
+- Python 3.14 from python.org, and no other version. Step 2 checks this for you and says exactly what to do if it's missing. Don't use plain `python3` or Homebrew to get around it: every other Python has failed in real installs.
 - WhatsApp is the **Mac App Store** version, linked to the phone. Run:
   ```bash
   ls ~/Library/Group\ Containers/group.net.whatsapp.WhatsApp.shared/ | grep -x ChatStorage.sqlite
@@ -32,7 +32,7 @@ git clone https://github.com/wvhhospitality/wvh-connectors.git ~/wvh-connectors
 ```
 Then:
 ```bash
-cd ~/wvh-connectors/whatsapp && python3 -m venv .venv && .venv/bin/pip install -e .
+bash ~/wvh-connectors/tools/mac_setup.sh install whatsapp
 ```
 Pick an install name: their first name in lowercase, then `-whatsapp` (for example `robin-whatsapp`). Ask their time zone if you don't know it.
 ```bash
@@ -47,19 +47,20 @@ If they already set up WvH Texts on this Mac, the same switch usually covers thi
 ```
 It should say `chat file: ok` with `Checked: as Claude runs it`. An `ok` with `Checked: from this shell only` proves nothing: a terminal or Claude Code that has Full Disk Access lends it to anything it runs.
 
-If it says `chat file: blocked`, read them these steps:
+If it says `chat file: blocked`, run this. It opens Full Disk Access and copies the exact file to add:
 
-1. Open **System Settings**, then **Privacy & Security**, then **Full Disk Access**.
-2. Click **+**, press **Command-Shift-G**, paste the path from `Python for macOS:` (it ends in `bin/python3.14`), press Return, click **Open**, and turn on the new row, named **python3.14**. A row named **Python** is `Python.app`, which is not the program macOS asks about.
-3. If **python3.14** is already on and it still says `blocked`, the row is stale: select it, click **−**, and add it again as in step 2.
-4. Turn on **Claude** too.
+```bash
+bash ~/wvh-connectors/tools/mac_setup.sh access
+```
+
+Read them the steps it prints, one at a time, and wait. Two switches go on: **python3.14** and **Claude**. A row named **Python** is `Python.app`, which is not the program macOS asks about. If **python3.14** is already on and it still says `blocked`, the row is stale: select it, click **−**, and add it again.
 
 Then run `status` again. It doesn't need Claude restarted.
 
 ## 4. Tell Claude about it
 
 ```bash
-python3 ~/wvh-connectors/tools/claude_register.py add --name NAME-whatsapp --command ~/wvh-connectors/whatsapp/.venv/bin/wvh-whatsapp-mcp --env WVH_WHATSAPP_INSTALL=NAME-whatsapp --ask open_reply
+~/wvh-connectors/whatsapp/.venv/bin/python ~/wvh-connectors/tools/claude_register.py add --name NAME-whatsapp --command ~/wvh-connectors/whatsapp/.venv/bin/wvh-whatsapp-mcp --env WVH_WHATSAPP_INSTALL=NAME-whatsapp --ask open_reply
 ```
 Then have them quit Claude completely (Command-Q), reopen it, and start a new chat in the same folder.
 

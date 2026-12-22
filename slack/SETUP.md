@@ -18,7 +18,7 @@ Rules for the whole setup:
 Confirm each of these, and stop with a plain explanation if one is missing:
 
 - This is a Mac (`uname` says Darwin).
-- `python3.14 --version` says 3.14. Use Python 3.14 from python.org (its macOS installer) and no other version: another version, or a Python from Homebrew, has failed in real installs. If `python3.14` is missing, stop and ask the person to install Python 3.14 from python.org first, then check again in a new Terminal window.
+- Python 3.14 from python.org, and no other version. Step 2 checks this for you and says exactly what to do if it's missing. Don't use plain `python3` or Homebrew to get around it: every other Python has failed in real installs.
 - `git --version` works.
 - The Slack desktop app is installed and the person is signed in to their workspaces in it. Ask them to confirm.
 
@@ -36,10 +36,10 @@ If it already exists, update it instead:
 git -C ~/wvh-connectors pull
 ```
 
-Then install it into its own private Python environment:
+Then install it. This checks for Python 3.14 from python.org, builds the connector on exactly that one, and replaces anything built on another Python. If it says `STOP`, read the person its steps, wait, and run it again:
 
 ```bash
-cd ~/wvh-connectors/slack && python3.14 -m venv .venv && .venv/bin/pip install -e .
+bash ~/wvh-connectors/tools/mac_setup.sh install slack
 ```
 
 ## 3. Ask three questions
@@ -102,7 +102,7 @@ Use the name from step 3. One command registers it with both the Claude desktop 
 Posting is on, with every post previewed and waiting for their yes:
 
 ```bash
-python3 ~/wvh-connectors/tools/claude_register.py add --name robin-slack --command ~/wvh-connectors/slack/.venv/bin/wvh-slack-mcp --ask confirm_write
+~/wvh-connectors/slack/.venv/bin/python ~/wvh-connectors/tools/claude_register.py add --name robin-slack --command ~/wvh-connectors/slack/.venv/bin/wvh-slack-mcp --ask confirm_write
 ```
 
 Only if they asked for read only, add `--env WVH_SLACK_ALLOW_WRITES=0` to that line.
@@ -134,7 +134,7 @@ In the new chat, the connector's `list_workspaces` tool should answer, and every
 If the Slack tools are missing in the new chat, paste this page again and say "check step 8." Then run:
 
 ```bash
-python3 ~/wvh-connectors/tools/claude_register.py status --name robin-slack
+~/wvh-connectors/slack/.venv/bin/python ~/wvh-connectors/tools/claude_register.py status --name robin-slack
 ```
 
 It should say registered in both, and not waiting. `~/Library/Logs/wvh-connectors-register.log` records what the waiting step did. If Claude was not quit within an hour of step 6, nothing changed: run step 6 again, then quit Claude.
@@ -144,7 +144,7 @@ It should say registered in both, and not waiting. `~/Library/Logs/wvh-connector
 When the person says "update my Slack connector":
 
 ```bash
-cd ~/wvh-connectors && git pull && slack/.venv/bin/pip install -e slack
+cd ~/wvh-connectors && git pull && bash tools/mac_setup.sh install slack
 ```
 
 Then ask them to restart Claude. Their settings and logins are not touched.

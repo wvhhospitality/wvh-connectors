@@ -28,7 +28,7 @@ Most WhatsApp connectors for Claude sign in to your account as an extra "linked 
 ## Needs
 
 - A Mac with **WhatsApp from the Mac App Store**, linked to your phone. The older "WhatsApp Desktop" from before 2023 keeps chats in a form this can't read.
-- Python 3.11 or newer.
+- Python 3.14 from python.org (its macOS installer), and git. Other versions are not supported.
 - Full Disk Access for the Python that runs it, the same switch the texts connector uses.
 
 ## Installing
