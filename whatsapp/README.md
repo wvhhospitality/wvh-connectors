@@ -37,7 +37,7 @@ Follow [SETUP.md](SETUP.md): you paste one page into Claude and it does the work
 
 ## Settings
 
-`~/Library/Application Support/<install-name>/chats.yaml`: your name, your time zone, and your list. Only the setup command changes the list:
+`~/Library/Application Support/<install-name>/chats.yaml`: your name, your time zone, and your list. Notes you add to the file yourself (`# like this`) stay beside the setting you put them by. Only the setup command changes the list:
 
 ```bash
 wvh-whatsapp-setup --install robin-whatsapp chats            # names of your recent chats

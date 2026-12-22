@@ -6,6 +6,8 @@ above it, or at the end of its line. Pure functions: nothing here touches a file
 
 A note stays with its setting even when the setting moves. If the setting is gone, a note above it
 moves down to the next one that is still there, and a note at the end of its line goes with it.
+
+The same file is in Mail, Texts and WhatsApp: change one, copy it to the others.
 """
 
 from __future__ import annotations
@@ -13,6 +15,9 @@ from __future__ import annotations
 import yaml
 
 Spot = tuple  # the way to a setting: ("accounts", "robin@example.com", "label")
+
+# What tells one mailbox, chat or person in a list from another, surest first: two chats can share a name.
+KNOWN_BY = ("email", "jid", "chat", "name")
 
 
 def _name(node: yaml.Node, index: int, taken: set) -> str | int:
@@ -22,7 +27,7 @@ def _name(node: yaml.Node, index: int, taken: set) -> str | int:
         text = node.value
     elif isinstance(node, yaml.MappingNode):
         fields = {k.value: v.value for k, v in node.value if isinstance(k, yaml.ScalarNode) and isinstance(v, yaml.ScalarNode)}
-        text = (fields.get("email") or fields.get("name") or index)
+        text = next((fields[key] for key in KNOWN_BY if fields.get(key)), index)
     if isinstance(text, str):
         text = text.strip().lower()
     return index if text in taken else text

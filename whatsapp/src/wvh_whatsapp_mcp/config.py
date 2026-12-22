@@ -25,6 +25,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
 
+from . import keep_notes
+
 DEFAULT_INSTALL = "wvh-whatsapp"
 DEFAULT_OWNER = "the owner"
 SETTINGS_FILE = "chats.yaml"
@@ -130,21 +132,26 @@ def load_config(install: str | None = None) -> Config:
 
 
 def save_config(config: Config, install: str | None = None) -> Path:
-    """Write chats.yaml, keeping a dated copy of the old one first."""
+    """Write chats.yaml, keeping a dated copy of the old one first. Notes typed into the old file by
+    hand stay beside the settings they were beside."""
     from datetime import datetime
 
     path = settings_path(install)
     path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists():
+    old = path.read_text(encoding="utf-8") if path.exists() else None
+    if old is not None:
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        path.with_name(f"{path.name}.bak-{stamp}").write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+        path.with_name(f"{path.name}.bak-{stamp}").write_text(old, encoding="utf-8")
     data = {
         "owner_name": config.owner_name,
         "timezone": config.timezone,
         "chats": [{"name": c.name, "jid": c.jid, **({"phone": c.phone} if c.phone else {})} for c in config.chats],
     }
+    text = yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+    if old is not None:
+        text = keep_notes.with_notes(old, text)
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    tmp.write_text(text, encoding="utf-8")
     os.chmod(tmp, 0o600)
     tmp.replace(path)
     return path

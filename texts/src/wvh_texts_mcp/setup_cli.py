@@ -33,6 +33,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
 
+from . import keep_notes
 from . import nicknames as shared_nicknames
 from .config import (
     Config,
@@ -67,16 +68,23 @@ def _backup(path: Path) -> Path | None:
     return copy
 
 
+HEADING = (
+    "# WvH Texts settings. Sweeps reach only the people and group chats on this list.",
+    "# Change it with wvh-texts-setup, not by hand.",
+)
+
+
 def write_settings(path: Path, data: dict) -> Path | None:
-    """Replace the file in one step, after a dated copy of the old one. Private to this user."""
+    """Replace the file in one step, after a dated copy of the old one. Private to this user.
+    Notes typed into the old file by hand stay beside the settings they were beside."""
     path.parent.mkdir(parents=True, exist_ok=True)
     os.chmod(path.parent, 0o700)
     backup = _backup(path)
-    text = (
-        "# WvH Texts settings. Sweeps reach only the people and group chats on this list.\n"
-        "# Change it with wvh-texts-setup, not by hand.\n"
-        + yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
-    )
+    text = yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+    if path.exists():
+        text = keep_notes.with_notes(path.read_text(), text)
+    there = text.splitlines()
+    text = "".join(f"{line}\n" for line in HEADING if line not in there) + text
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".people-", suffix=".yaml")
     try:
         with os.fdopen(fd, "w") as fh:

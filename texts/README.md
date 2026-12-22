@@ -117,7 +117,7 @@ Everything personal lives in one folder named after the install, outside the app
     nicknames shared by every WvH connector on this Mac: names only, never a number
 ```
 
-[people.example.yaml](people.example.yaml) shows the shape. You don't need to write it by hand: the setup command does, and makes a dated copy before every change. A file Claude sends is first copied into `~/Pictures/robin-texts/outgoing/`, because Messages can't send most files from anywhere else.
+[people.example.yaml](people.example.yaml) shows the shape. You don't need to write it by hand: the setup command does, and makes a dated copy before every change. Notes you add to it yourself (`# like this`) stay beside the setting you put them by. A file Claude sends is first copied into `~/Pictures/robin-texts/outgoing/`, because Messages can't send most files from anywhere else.
 
 ## What Claude can do with it
 
